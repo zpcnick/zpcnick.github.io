@@ -51,20 +51,20 @@
   #skillTip .tt-row { color: #9fe0c0; margin-top: 4px; font-size: 11px; }
 
   /* 英雄面板 */
-  #heroPanel { position: absolute; top: 92px; left: 12px; width: 230px; background: rgba(15,15,25,.9); border: 1px solid #444; border-radius: 6px; padding: 8px 10px; z-index: 10; font-size: 12px; pointer-events: none; }
+  #heroPanel { position: absolute; top: 88px; left: 10px; width: 176px; background: rgba(15,15,25,.9); border: 1px solid #444; border-radius: 6px; padding: 6px 8px; z-index: 10; font-size: 10px; pointer-events: none; }
 
   /* 虚拟摇杆 */
   #joyBase { position: absolute; left: 26px; bottom: 152px; width: 132px; height: 132px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(80,200,255,.10), rgba(10,20,30,.55)); border: 2px solid rgba(120,200,255,.45); z-index: 12; touch-action: none; pointer-events: none; opacity: .5; transition: opacity .12s; }
   #joyBase::after { content: '移动区'; position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #8fc8e8; letter-spacing: 2px; white-space: nowrap; }
   #joyBase.active { opacity: 1; border-color: #9fe4ff; box-shadow: 0 0 18px rgba(80,190,255,.5); }
   #joyKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #9fe4ff, #2f7fa8 70%, #1b5470); border: 2px solid rgba(190,235,255,.8); box-shadow: 0 0 14px rgba(80,190,255,.55); pointer-events: none; }
-  #heroPanel .name { font-size: 15px; font-weight: bold; color: #ffd54f; }
-  .bar { height: 8px; background: #222; border-radius: 4px; margin: 4px 0; overflow: hidden; position: relative; }
+  #heroPanel .name { font-size: 12px; font-weight: bold; color: #ffd54f; }
+  .bar { height: 6px; background: #222; border-radius: 3px; margin: 3px 0; overflow: hidden; position: relative; }
   .bar .fill { height: 100%; transition: width .15s; }
   .bar.hp .fill { background: linear-gradient(90deg, #66bb6a, #43a047); }
   .bar.mp .fill { background: linear-gradient(90deg, #42a5f5, #1e88e5); }
   .bar.exp .fill { background: linear-gradient(90deg, #ab47bc, #8e24aa); }
-  .stat { display: flex; justify-content: space-between; margin-top: 2px; color: #bbb; }
+  .stat { display: flex; justify-content: space-between; margin-top: 1px; color: #bbb; font-size: 10px; }
   .stat b { color: #fff; }
 
   /* 金币 */
@@ -305,35 +305,35 @@ const HEROES = [
   {
     id:'luban', name:'鲁班七号', tag:'射手', icon:'🔫', color:'#ffb74d',
     role:'marksman',
-    base:{ hp:3200, mp:400, atk:165, ap:0, armor:80, mr:50, moveSpeed:340, atkRange:520, atkSpeed:1.0 },
+    base:{ hp:3200, mp:400, atk:165, ap:0, armor:80, mr:50, moveSpeed:255, atkRange:520, atkSpeed:1.0 },
     growth:{ hp:180, atk:12, armor:6, mr:4 },
     skills:['luban_passive','luban_q','luban_w','luban_r'],
   },
   {
     id:'daji', name:'妲己', tag:'法师', icon:'🦊', color:'#ab47bc',
     role:'mage',
-    base:{ hp:3000, mp:600, atk:110, ap:180, armor:60, mr:80, moveSpeed:340, atkRange:480, atkSpeed:1.0 },
+    base:{ hp:3000, mp:600, atk:110, ap:180, armor:60, mr:80, moveSpeed:255, atkRange:480, atkSpeed:1.0 },
     growth:{ hp:160, atk:8, ap:22, armor:5, mr:6 },
     skills:['daji_passive','daji_q','daji_w','daji_r'],
   },
   {
     id:'yase', name:'亚瑟', tag:'战士', icon:'⚔️', color:'#42a5f5',
     role:'fighter',
-    base:{ hp:4000, mp:0, atk:150, ap:0, armor:120, mr:70, moveSpeed:360, atkRange:180, atkSpeed:1.0 },
+    base:{ hp:4000, mp:0, atk:150, ap:0, armor:120, mr:70, moveSpeed:270, atkRange:180, atkSpeed:1.0 },
     growth:{ hp:230, atk:14, armor:10, mr:6 },
     skills:['yase_passive','yase_q','yase_w','yase_r'],
   },
   {
     id:'hanxin', name:'韩信', tag:'刺客', icon:'🔱', color:'#ef5350',
     role:'assassin',
-    base:{ hp:3300, mp:400, atk:175, ap:0, armor:75, mr:50, moveSpeed:380, atkRange:180, atkSpeed:1.0 },
+    base:{ hp:3300, mp:400, atk:175, ap:0, armor:75, mr:50, moveSpeed:285, atkRange:180, atkSpeed:1.0 },
     growth:{ hp:170, atk:15, armor:6, mr:4 },
     skills:['hanxin_passive','hanxin_q','hanxin_w','hanxin_r'],
   },
   {
     id:'lianpo', name:'廉颇', tag:'坦克', icon:'🛡️', color:'#8d6e63',
     role:'tank',
-    base:{ hp:4600, mp:0, atk:130, ap:0, armor:160, mr:90, moveSpeed:340, atkRange:180, atkSpeed:0.9 },
+    base:{ hp:4600, mp:0, atk:130, ap:0, armor:160, mr:90, moveSpeed:255, atkRange:180, atkSpeed:0.9 },
     growth:{ hp:280, atk:10, armor:14, mr:8 },
     skills:['lianpo_passive','lianpo_q','lianpo_w','lianpo_r'],
   },
@@ -637,6 +637,14 @@ function dealDamage(src, target, amount, type, opts={}){
     if (heal>0){ src.heal(heal); }
   }
   spawnFloat(dmg, target.x, target.y - target.radius - 6, opts.crit?'#ff5252':(type==='magic'?'#ba68c8':'#fff'));
+  // 命中火花：让普攻/技能打击有明确的视觉反馈
+  if (!opts.noImpact){
+    game.effects.push(new Effect({
+      type:'hit', x:target.x, y:target.y-(target.radius||10)*0.35,
+      r: opts.crit ? 34 : 20, life: 0.22,
+      color: opts.crit ? '#ff5252' : (type==='magic' ? '#ce93d8' : '#ffd54f')
+    }));
+  }
   if (target.hp <= 0){ target.die(src); }
   return dmg;
 }
@@ -743,7 +751,7 @@ class Effect {
         const enemies = [...game.heroes,...game.minions,...game.monsters,...game.towers].filter(e=>e.alive && e.team!==this.team);
         for (const e of enemies){
           if (dist(this,e) <= this.r){
-            dealDamage(this.fromHero, e, this.dmg, this.dmgType);
+            dealDamage(this.fromHero, e, this.dmg, this.dmgType, {noImpact:true});
             if (this.slow){ e.slowT=Math.max(e.slowT||0,0.5); e.slowPct=this.slow; }
           }
         }
@@ -769,7 +777,7 @@ class Minion extends Entity {
     this.pathIdx = 1; // 跳过出生点
     this.maxHp = 700; this.hp=700;
     this.atk = 60; this.armor=30; this.mr=30;
-    this.moveSpeed = 230;
+    this.moveSpeed = 200;
     this.atkRange = 120;
     this.atkSpeed = 1.0;
     this.atkCd = 0;
@@ -872,7 +880,7 @@ class Tower extends Entity {
 /* ---------- 野怪 ---------- */
 class Monster extends Entity {
   constructor(o){
-    super(Object.assign({ type:'monster', team:'neutral', radius:26, maxHp:1500, atk:120, armor:80, mr:80, moveSpeed:200, atkRange:160, atkSpeed:0.8, atkCd:0, target:null, campX:o.x, campY:o.y, leash:600, respawn:0 }, o));
+    super(Object.assign({ type:'monster', team:'neutral', radius:26, maxHp:1500, atk:120, armor:80, mr:80, moveSpeed:175, atkRange:160, atkSpeed:0.8, atkCd:0, target:null, campX:o.x, campY:o.y, leash:600, respawn:0 }, o));
     this.hp = this.maxHp;
     this.baseX=o.x; this.baseY=o.y;
     this.buffType = o.type; // blueBuff/redBuff/dragon/tyrant/small
@@ -1094,6 +1102,8 @@ class Hero extends Entity {
     // 调用技能实现
     const fn = SKILL_CAST[sk.id];
     if (fn) fn(this, target, sk);
+    // 施法闪光，让技能释放更有存在感
+    game.effects.push(new Effect({ type:'cast', x:this.x, y:this.y+6, life:0.25, color:this.color }));
     return true;
   }
 
@@ -1110,12 +1120,16 @@ class Hero extends Entity {
     // 红buff 减速
     const slow = this.buffs.red>0 ? {slow:1.5, slowPct:30} : {};
     if (this.atkRange > 300){
-      // 远程弹道
-      game.projectiles.push(new Projectile({ x:this.x,y:this.y,team:this.team,target, homing:true, targetX:target.x,targetY:target.y,speed:1200,damage:dmg,dmgType:'phys',radius:6,color:this.color,fromHero:this,crit, ...slow}));
+      // 远程弹道：更大的弹体 + 枪口闪光，命中时由 dealDamage 生成火花
+      game.projectiles.push(new Projectile({ x:this.x,y:this.y,team:this.team,target, homing:true, targetX:target.x,targetY:target.y,speed:1200,damage:dmg,dmgType:'phys',radius:9,color:this.color,fromHero:this,crit, ...slow}));
+      game.effects.push(new Effect({ type:'muzzle', x:this.x, y:this.y, life:0.12, color:this.color, angle:this.facing }));
     } else {
+      // 近战挥砍弧光
+      game.effects.push(new Effect({ type:'slash', x:this.x, y:this.y, life:0.2, r: Math.max(70, this.radius+this.atkRange*0.7), angle:this.facing, color:this.color }));
       dealDamage(this, target, dmg, 'phys', {crit});
       if (slow.slow){ target.slowT=Math.max(target.slowT||0,slow.slow); target.slowPct=slow.slowPct; }
     }
+    if (crit && this.isPlayer) game.camShake = Math.max(game.camShake, 0.12);
     // 被动触发
     this.onBasicAttack(target, crit);
     return true;
@@ -1967,9 +1981,16 @@ function drawMonster(m){
 
 function drawProjectile(p){
   const s = worldToScreen(p.x,p.y);
+  // 拖尾：让飞行中的普攻弹道更醒目
+  if (p.facing != null){
+    const bx = s.x - Math.cos(p.facing)*26, by = s.y - Math.sin(p.facing)*26;
+    ctx.strokeStyle = p.color; ctx.globalAlpha = 0.35; ctx.lineWidth = p.radius*0.9; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(s.x,s.y); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
   ctx.save(); ctx.translate(s.x,s.y); if(p.facing) ctx.rotate(p.facing);
   ctx.fillStyle = p.color;
-  ctx.shadowColor = p.color; ctx.shadowBlur=10;
+  ctx.shadowColor = p.color; ctx.shadowBlur=14;
   ctx.beginPath(); ctx.ellipse(0,0,p.radius,p.radius*0.6,0,0,TAU); ctx.fill();
   ctx.restore();
 }
@@ -1999,6 +2020,34 @@ function drawEffect(f){
     const s2 = worldToScreen(f.x2,f.y2);
     ctx.strokeStyle=f.color; ctx.lineWidth=6; ctx.lineCap='round';
     ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.lineTo(s2.x,s2.y); ctx.stroke();
+  } else if (f.type==='hit'){
+    // 命中火花：亮核 + 扩散环 + 飞散星火
+    const rr = f.r * (0.5 + (1-a)*1.1);
+    const g = ctx.createRadialGradient(s.x,s.y,1,s.x,s.y,rr);
+    g.addColorStop(0,'#fff'); g.addColorStop(0.35,f.color); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(s.x,s.y,rr,0,TAU); ctx.fill();
+    ctx.strokeStyle=f.color; ctx.lineWidth=2;
+    for (let i=0;i<4;i++){
+      const ang = i/4*TAU + game.t*4;
+      ctx.beginPath();
+      ctx.moveTo(s.x+Math.cos(ang)*rr*0.45, s.y+Math.sin(ang)*rr*0.45);
+      ctx.lineTo(s.x+Math.cos(ang)*rr*1.15, s.y+Math.sin(ang)*rr*1.15);
+      ctx.stroke();
+    }
+  } else if (f.type==='slash'){
+    // 近战挥砍弧光
+    ctx.strokeStyle=f.color; ctx.lineWidth=6; ctx.lineCap='round';
+    ctx.beginPath(); ctx.arc(s.x, s.y, f.r, f.angle-0.95+a*0.5, f.angle+0.95-a*0.5); ctx.stroke();
+    ctx.globalAlpha = a*0.4; ctx.lineWidth=12;
+    ctx.beginPath(); ctx.arc(s.x, s.y, f.r*0.86, f.angle-0.7+a*0.4, f.angle+0.7-a*0.4); ctx.stroke();
+    ctx.globalAlpha = a;
+  } else if (f.type==='muzzle'){
+    // 远程普攻枪口闪光
+    ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(f.angle||0);
+    ctx.globalAlpha = a*0.95; ctx.fillStyle=f.color;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(28,-9); ctx.lineTo(38,0); ctx.lineTo(28,9); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(0,0,6,0,TAU); ctx.fill();
+    ctx.restore();
   } else if (f.type==='cast'){
     ctx.strokeStyle=f.color; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(s.x,s.y,30*(1.5-a),0,TAU); ctx.stroke();
   } else if (f.type==='levelup'){
@@ -2414,7 +2463,7 @@ function spawnMinionWave(){
     for (const lane of ['top','mid','bot']){
       for (let i=0;i<4;i++){
         const m=new Minion(team,lane,i);
-        if (i===3){ m.maxHp=m.hp=450; m.atk=90; m.radius=12; m.moveSpeed=210; m.atkRange=280; m.bounty=45; }
+        if (i===3){ m.maxHp=m.hp=450; m.atk=90; m.radius=12; m.moveSpeed=180; m.atkRange=280; m.bounty=45; }
         game.minions.push(m);
       }
     }
