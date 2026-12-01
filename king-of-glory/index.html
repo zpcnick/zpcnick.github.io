@@ -344,145 +344,207 @@ function getItemByName(n){ return ITEMS.find(i=>i.name===n); }
    地图：王者峡谷（简化对称版）
    ============================================================ */
 const MAP = {
-  // 路径点（蓝->红方向）。每条路是一组点，小兵沿点前进；红方反向。
-  lanes: {
-    top: [ {x:450,y:3750},{x:450,y:2700},{x:1200,y:1900},{x:2100,y:1500},{x:3000,y:1100},{x:3750,y:700},{x:3750,y:450} ],
-    mid: [ {x:450,y:3750},{x:1300,y:2900},{x:2100,y:2100},{x:2900,y:1300},{x:3750,y:450} ],
-    bot: [ {x:450,y:3750},{x:1500,y:3750},{x:2100,y:3000},{x:3000,y:2400},{x:3750,y:1500},{x:3750,y:450} ],
-  },
+  lanes: {},
   center: { x:2100, y:2100 },
   blueBase: { x:450, y:3750 },
   redBase:  { x:3750, y:450 },
   blueFountain: { x:300, y:3900 },
   redFountain:  { x:3900, y:300 },
-  // 镜像对称函数
   mirror(p){ return { x: WORLD.w - p.x, y: WORLD.h - p.y }; },
+  laneMirror(p){ return { x:p.y, y:p.x }; },       // 同一条分路的蓝红对称
+  antiMirror(p){ return { x:WORLD.h-p.y, y:WORLD.w-p.x }; }, // 对抗路 <-> 发育路
 };
-// 给红方生成反向路径（小兵从红方走向蓝方，同一条路反向走，不需要镜像）
+// 对抗路沿左侧与上侧推进；发育路由其反对称生成；中路斜穿峡谷中心。
+MAP.lanes.top = [
+  {x:450,y:3750},{x:450,y:3150},{x:450,y:2500},{x:560,y:1900},
+  {x:850,y:1400},{x:1400,y:850},{x:1900,y:560},{x:2500,y:450},
+  {x:3150,y:450},{x:3750,y:450},
+];
+MAP.lanes.mid = [
+  {x:450,y:3750},{x:950,y:3250},{x:1500,y:2700},{x:2100,y:2100},
+  {x:2700,y:1500},{x:3250,y:950},{x:3750,y:450},
+];
+MAP.lanes.bot = MAP.lanes.top.map(p=>MAP.antiMirror(p));
 MAP.lanes.topRed = [...MAP.lanes.top].reverse();
 MAP.lanes.midRed = [...MAP.lanes.mid].reverse();
 MAP.lanes.botRed = [...MAP.lanes.bot].reverse();
 
-// 防御塔布局（蓝方，红方镜像）。所有塔都坐落于兵线上，便于推进与防守
+// 防御塔全部落在对应分路路径点上。
 MAP.blueTowers = [
   { lane:'top', tier:'inner', x:450,  y:3150 },
-  { lane:'top', tier:'outer', x:1150, y:1935 },
-  { lane:'mid', tier:'inner', x:820,  y:3380 },
-  { lane:'mid', tier:'outer', x:1550, y:2653 },
-  { lane:'bot', tier:'inner', x:760,  y:3750 },
-  { lane:'bot', tier:'outer', x:1800, y:3450 },
+  { lane:'top', tier:'outer', x:850,  y:1400 },
+  { lane:'mid', tier:'inner', x:950,  y:3250 },
+  { lane:'mid', tier:'outer', x:1500, y:2700 },
+  { lane:'bot', tier:'inner', x:1050, y:3750 },
+  { lane:'bot', tier:'outer', x:2800, y:3350 },
 ];
-MAP.redTowers = MAP.blueTowers.map(t => ({ lane:t.lane, tier:t.tier, ...MAP.mirror({x:t.x,y:t.y}) }));
-MAP.blueCrystal = { x:450, y:3750 };
-MAP.redCrystal  = MAP.mirror(MAP.blueCrystal);
+MAP.redTowers = MAP.blueTowers.map(t => ({ lane:t.lane, tier:t.tier, ...MAP.laneMirror(t) }));
+MAP.blueCrystal = { ...MAP.blueBase };
+MAP.redCrystal  = { ...MAP.redBase };
 
-// 野怪营地（蓝方；红方镜像）——位于野区支路上
+// 野区营地与河道 BOSS。
 MAP.blueCamps = [
-  { type:'blueBuff', x:1150, y:3200 },
-  { type:'redBuff',  x:1450, y:3550 },
-  { type:'small',    x:1750, y:3500 },
-  { type:'small',    x:850,  y:2700 },
+  { type:'blueBuff', x:1050, y:2850 },
+  { type:'small',    x:750,  y:2250 },
+  { type:'redBuff',  x:1450, y:3450 },
+  { type:'small',    x:2400, y:3500 },
 ];
-MAP.redCamps = MAP.blueCamps.map(c => ({ type:c.type, ...MAP.mirror({x:c.x,y:c.y}) }));
-// 河道：主宰（上）、暴君（下）
-MAP.dragon = { type:'dragon', x:2550, y:1650 };  // 主宰
-MAP.tyrant = { type:'tyrant', x:1650, y:2550 };  // 暴君
+MAP.redCamps = MAP.blueCamps.map(c => ({ type:c.type, ...MAP.laneMirror(c) }));
+MAP.dragon = { type:'dragon', x:1500, y:1500 };
+MAP.tyrant = { type:'tyrant', x:2700, y:2700 };
+MAP.river = [ {x:-180,y:-180}, {x:2100,y:2100}, {x:4380,y:4380} ];
 
 /* ============================================================
-   地形：可行走走廊（车道 + 野区支路）与导航图
-   走廊以外为岩石/丛林，不可通行 —— 让"路线"真正生效
+   地形：三路与河道可通行，野区岩壁真实阻挡；导航共用同一碰撞数据
    ============================================================ */
-MAP.walkSegs = [];   // 线段集合，表示可行走走廊
-MAP.navNodes = [];   // 导航图节点 {x,y,edges:[node,...]}
-const __navIndex = new Map();
-(function buildTerrain(){
-  const laneSets = [MAP.lanes.top, MAP.lanes.mid, MAP.lanes.bot];
-  const nkey = (x,y)=> Math.round(x/12)+','+Math.round(y/12);
-  function node(p){
-    const k=nkey(p.x,p.y);
-    if (__navIndex.has(k)) return __navIndex.get(k);
-    const n={x:p.x,y:p.y,edges:[]};
-    MAP.navNodes.push(n); __navIndex.set(k,n); return n;
-  }
-  function seg(a,b){ MAP.walkSegs.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y}); }
-  function link(a,b){
-    if (a===b) return;
-    seg(a,b);
-    if (!a.edges.includes(b)) a.edges.push(b);
-    if (!b.edges.includes(a)) b.edges.push(a);
-  }
-  // 三条兵线相邻点相连
-  for (const pts of laneSets){
-    let prev=null;
-    for (const p of pts){ const n=node(p); if(prev) link(prev,n); prev=n; }
-  }
-  // 塔 / 野怪 / 龙 / 泉水 / 水晶 -> 最近兵线点，形成支路
-  function nearestLaneNode(p){
-    let best=null,bd=1e18;
-    for (const pts of laneSets) for (const q of pts){ const d=(p.x-q.x)**2+(p.y-q.y)**2; if(d<bd){bd=d;best=q;} }
-    return node(best);
-  }
-  const attach=[];
-  for (const t of [...MAP.blueTowers,...MAP.redTowers]) attach.push({x:t.x,y:t.y});
-  for (const c of [...MAP.blueCamps,...MAP.redCamps]) attach.push({x:c.x,y:c.y});
-  attach.push(MAP.dragon, MAP.tyrant, MAP.blueFountain, MAP.redFountain, MAP.blueCrystal, MAP.redCrystal);
-  for (const a of attach) link(node(a), nearestLaneNode(a));
-})();
-
-// 开放式地图：全图可行走，操作顺滑；仅在两个空角落放置不可穿越的岩石障碍
-const ROCKS = [
-  { x:250,  y:720,  r:600 },
-  { x:3950, y:3480, r:600 },
+MAP.cliffs = [];
+MAP.rocks = [ {x:70,y:120,r:430}, {x:4130,y:4080,r:430} ];
+MAP.bushes = [];
+const BODY_CLEARANCE = 24;
+const baseCliffs = [
+  { r:80, pts:[{x:700,y:2550},{x:950,y:2300},{x:1200,y:2150}] },
+  { r:75, pts:[{x:1250,y:2650},{x:1500,y:2400},{x:1750,y:2100}] },
+  { r:80, pts:[{x:900,y:1800},{x:1100,y:1700},{x:1300,y:1550}] },
 ];
+const terrainTransforms = [
+  p=>({x:p.x,y:p.y}),
+  p=>MAP.antiMirror(p),
+  p=>MAP.laneMirror(p),
+  p=>MAP.antiMirror(MAP.laneMirror(p)),
+];
+for (const transform of terrainTransforms){
+  for (const c of baseCliffs) MAP.cliffs.push({ r:c.r, pts:c.pts.map(transform) });
+}
+const baseBushes = [
+  {x:610,y:2240,rx:130,ry:72,a:1.15}, {x:1120,y:1960,rx:145,ry:76,a:0.75},
+  {x:1570,y:1850,rx:125,ry:68,a:0.55}, {x:1830,y:1230,rx:135,ry:70,a:0.75},
+  {x:1380,y:2850,rx:120,ry:65,a:-0.7}, {x:1830,y:1830,rx:150,ry:75,a:0.78},
+];
+for (const transform of terrainTransforms){
+  for (const b of baseBushes) MAP.bushes.push({...transform(b),rx:b.rx,ry:b.ry,a:b.a});
+}
 function pointSegDist(px,py,x1,y1,x2,y2){
   const dx=x2-x1, dy=y2-y1, L2=dx*dx+dy*dy||1;
   let t=((px-x1)*dx+(py-y1)*dy)/L2; t=clamp(t,0,1);
   return Math.hypot(px-(x1+t*dx), py-(y1+t*dy));
 }
 function isWalkable(x,y){
-  if (x<40||y<40||x>WORLD.w-40||y>WORLD.h-40) return false;
-  for (let i=0;i<ROCKS.length;i++){ const r=ROCKS[i]; if (Math.hypot(x-r.x,y-r.y) < r.r) return false; }
+  if (x<45||y<45||x>WORLD.w-45||y>WORLD.h-45) return false;
+  for (const r of MAP.rocks) if (Math.hypot(x-r.x,y-r.y) < r.r+BODY_CLEARANCE) return false;
+  for (const c of MAP.cliffs){
+    for (let i=1;i<c.pts.length;i++){
+      const a=c.pts[i-1], b=c.pts[i];
+      if (pointSegDist(x,y,a.x,a.y,b.x,b.y) < c.r+BODY_CLEARANCE) return false;
+    }
+  }
   return true;
 }
 function lineWalkable(x1,y1,x2,y2){
   const d=Math.hypot(x2-x1,y2-y1);
-  const steps=Math.max(1,Math.ceil(d/55));
-  for (let i=1;i<=steps;i++){ const t=i/steps; if(!isWalkable(x1+(x2-x1)*t, y1+(y2-y1)*t)) return false; }
+  const steps=Math.max(1,Math.ceil(d/42));
+  for (let i=1;i<=steps;i++){
+    const t=i/steps;
+    if(!isWalkable(x1+(x2-x1)*t, y1+(y2-y1)*t)) return false;
+  }
   return true;
 }
-function nearestNavNode(x,y){
-  let best=null,bd=1e18;
-  for (const n of MAP.navNodes){ const d=(n.x-x)**2+(n.y-y)**2; if(d<bd){bd=d;best=n;} }
+function nearestWalkablePoint(x,y){
+  if (isWalkable(x,y)) return {x,y};
+  for (let r=35;r<=560;r+=35){
+    for (let i=0;i<24;i++){
+      const a=i/24*TAU, nx=clamp(x+Math.cos(a)*r,45,WORLD.w-45), ny=clamp(y+Math.sin(a)*r,45,WORLD.h-45);
+      if (isWalkable(nx,ny)) return {x:nx,y:ny};
+    }
+  }
+  return null;
+}
+
+// 导航网格 + 关键地点节点；边只在直线无阻挡时连接。
+MAP.navNodes = [];
+(function buildNavigation(){
+  const STEP=150, nodes=[], grid=new Map();
+  const key=(x,y)=>x+','+y;
+  for (let gy=0,y=90;y<WORLD.h-45;y+=STEP,gy++){
+    for (let gx=0,x=90;x<WORLD.w-45;x+=STEP,gx++){
+      if (!isWalkable(x,y)) continue;
+      const n={x,y,gx,gy,edges:[]}; nodes.push(n); grid.set(key(gx,gy),n);
+    }
+  }
+  function link(a,b){
+    if (!a||!b||a===b) return;
+    if (!a.edges.includes(b)) a.edges.push(b);
+    if (!b.edges.includes(a)) b.edges.push(a);
+  }
+  for (const n of nodes){
+    for (const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){
+      const m=grid.get(key(n.gx+dx,n.gy+dy));
+      if (m && lineWalkable(n.x,n.y,m.x,m.y)) link(n,m);
+    }
+  }
+  const special=new Map();
+  function addSpecial(p){
+    const k=Math.round(p.x)+','+Math.round(p.y);
+    if (special.has(k)) return special.get(k);
+    if (!isWalkable(p.x,p.y)) return null;
+    const n={x:p.x,y:p.y,edges:[]}; nodes.push(n); special.set(k,n);
+    const near=nodes.filter(m=>m!==n && dist2(n.x,n.y,m.x,m.y)<430)
+      .sort((a,b)=>dist2(n.x,n.y,a.x,a.y)-dist2(n.x,n.y,b.x,b.y)).slice(0,7);
+    for (const m of near) if (lineWalkable(n.x,n.y,m.x,m.y)) link(n,m);
+    return n;
+  }
+  for (const t of [...MAP.blueTowers,...MAP.redTowers]) addSpecial(t);
+  for (const c of [...MAP.blueCamps,...MAP.redCamps]) addSpecial(c);
+  for (const p of [MAP.dragon,MAP.tyrant,MAP.blueFountain,MAP.redFountain,MAP.blueBase,MAP.redBase]) addSpecial(p);
+  for (const pts of [MAP.lanes.top,MAP.lanes.mid,MAP.lanes.bot]){
+    let prev=null;
+    for (const p of pts){ const n=addSpecial(p); if(prev&&n&&lineWalkable(prev.x,prev.y,n.x,n.y)) link(prev,n); prev=n; }
+  }
+  MAP.navNodes=nodes;
+})();
+function nearestNavNode(x,y,visibleOnly=false){
+  let best=null,bd=Infinity;
+  for (const n of MAP.navNodes){
+    const d=(n.x-x)**2+(n.y-y)**2;
+    if (d<bd && (!visibleOnly || lineWalkable(x,y,n.x,n.y))){bd=d;best=n;}
+  }
   return best;
 }
 function findPath(x,y,tx,ty){
-  const start=nearestNavNode(x,y), goal=nearestNavNode(tx,ty);
+  if (lineWalkable(x,y,tx,ty)) return [{x:tx,y:ty}];
+  const start=nearestNavNode(x,y,true)||nearestNavNode(x,y);
+  const goal=nearestNavNode(tx,ty,true)||nearestNavNode(tx,ty);
   if (!start||!goal) return null;
-  if (start===goal) return [{x:tx,y:ty}];
-  const distMap=new Map([[start,0]]), prev=new Map(), closed=new Set();
-  const open=[start];
+  const gScore=new Map([[start,0]]), fScore=new Map([[start,dist2(start.x,start.y,goal.x,goal.y)]]), prev=new Map(), closed=new Set(), open=[start];
   while(open.length){
-    open.sort((a,b)=>(distMap.get(a)-distMap.get(b)));
-    const n=open.shift();
+    let bi=0;
+    for (let i=1;i<open.length;i++) if ((fScore.get(open[i])??Infinity)<(fScore.get(open[bi])??Infinity)) bi=i;
+    const n=open.splice(bi,1)[0];
+    if (n===goal) break;
     if (closed.has(n)) continue;
     closed.add(n);
-    if (n===goal) break;
     for (const m of n.edges){
-      const nd=distMap.get(n)+Math.hypot(m.x-n.x,m.y-n.y);
-      if (nd < (distMap.has(m)?distMap.get(m):Infinity)){
-        distMap.set(m,nd); prev.set(m,n); if(!closed.has(m)) open.push(m);
+      if (closed.has(m)) continue;
+      const ng=gScore.get(n)+dist2(n.x,n.y,m.x,m.y);
+      if (ng<(gScore.get(m)??Infinity)){
+        gScore.set(m,ng); fScore.set(m,ng+dist2(m.x,m.y,goal.x,goal.y)); prev.set(m,n); open.push(m);
       }
     }
   }
-  if (!distMap.has(goal)) return null;
-  const path=[]; let cur=goal;
-  while(cur){ path.unshift({x:cur.x,y:cur.y}); cur=prev.get(cur); }
-  // 末尾替换为真实目标点
-  if (path.length) path[path.length-1]={x:tx,y:ty};
+  if (!gScore.has(goal)) return null;
+  const chain=[]; let cur=goal;
+  while(cur){ chain.unshift({x:cur.x,y:cur.y}); cur=prev.get(cur); }
+  const raw=[{x,y},...chain,{x:tx,y:ty}], path=[];
+  let i=0;
+  while(i<raw.length-1){
+    let j=raw.length-1;
+    while(j>i+1 && !lineWalkable(raw[i].x,raw[i].y,raw[j].x,raw[j].y)) j--;
+    path.push(raw[j]); i=j;
+  }
   return path;
 }
-// 带墙体碰撞的移动：贴墙滑动
+// 带岩壁碰撞的移动：优先贴墙滑动，意外落入墙体时先吸附出去。
 function moveTowardSafe(e, tx, ty, spd, dt){
+  if (!isWalkable(e.x,e.y)) snapToWalkable(e);
   const d=Math.hypot(tx-e.x, ty-e.y);
   if (d<1) return true;
   const step=Math.min(d, spd*dt);
@@ -493,7 +555,6 @@ function moveTowardSafe(e, tx, ty, spd, dt){
   if (isWalkable(e.x,ny)){ e.y=ny; return false; }
   return false;
 }
-// 沿导航图自动寻路移动
 function navMove(e, tx, ty, spd, dt){
   const far = (e.navGoalX==null) || Math.hypot(e.navGoalX-tx, e.navGoalY-ty) > 100;
   if (far || e.navDirty){
@@ -502,20 +563,16 @@ function navMove(e, tx, ty, spd, dt){
     e.navDirty=false; e.navTimer=0.7;
   }
   e.navTimer=(e.navTimer||0.7)-dt;
-  if (e.navTimer<=0){ e.navDirty=true; }
-  // 直线可达：直接走
-  if (!e.navPath){ return moveTowardSafe(e,tx,ty,spd,dt); }
-  // 沿路径点前进
+  if (e.navTimer<=0) e.navDirty=true;
+  if (!e.navPath) return moveTowardSafe(e,tx,ty,spd,dt);
   let wp=e.navPath[0];
-  while (wp && Math.hypot(wp.x-e.x, wp.y-e.y) < 38){ e.navPath.shift(); wp=e.navPath[0]; }
+  while (wp && Math.hypot(wp.x-e.x, wp.y-e.y) < 48){ e.navPath.shift(); wp=e.navPath[0]; }
   if (!wp){ e.navPath=null; return moveTowardSafe(e,tx,ty,spd,dt); }
   if (lineWalkable(e.x,e.y,tx,ty)){ e.navPath=null; return moveTowardSafe(e,tx,ty,spd,dt); }
   moveTowardSafe(e, wp.x, wp.y, spd, dt);
   return false;
 }
-
-// 碰撞墙体占位（旧接口保留）
-MAP.walls = [];
+MAP.walls = MAP.cliffs;
 
 /* ============================================================
    实体系统
@@ -702,11 +759,11 @@ class Minion extends Entity {
       if (this.atkCd<=0){ this.atkCd = 1/this.atkSpeed; dealDamage(this, this.target, this.atk, 'phys'); }
     } else if (this.pathIdx < this.path.length){
       const wp = this.path[this.pathIdx];
-      if (moveToward(this, wp.x, wp.y, spd, dt)){ this.pathIdx++; }
+      if (moveTowardSafe(this, wp.x, wp.y, spd, dt)){ this.pathIdx++; }
     } else {
       // 攻击水晶
       const crystal = game.towers.find(t=>t.type==='crystal' && t.team!==this.team && t.alive);
-      if (crystal){ moveToward(this, crystal.x, crystal.y, spd, dt); if (dist(this,crystal)<=this.atkRange && this.atkCd<=0){ this.atkCd=1/this.atkSpeed; dealDamage(this,crystal,this.atk,'phys'); } }
+      if (crystal){ moveTowardSafe(this, crystal.x, crystal.y, spd, dt); if (dist(this,crystal)<=this.atkRange && this.atkCd<=0){ this.atkCd=1/this.atkSpeed; dealDamage(this,crystal,this.atk,'phys'); } }
     }
   }
   findTarget(){
@@ -803,10 +860,10 @@ class Monster extends Entity {
       let best=null,bd=1e9; for(const e of enemies){const d=dist(this,e);if(d<bd){bd=d;best=e;}}
       this.target=best;
       if (bd <= this.atkRange){ this.facing=angleTo(this,best); if(this.atkCd<=0){this.atkCd=1/this.atkSpeed; dealDamage(this,best,this.atk,'phys');} }
-      else { moveToward(this,best.x,best.y,spd,dt); }
+      else { moveTowardSafe(this,best.x,best.y,spd,dt); }
     } else {
       // 拉回营地
-      if (dist2(this.x,this.y,this.baseX,this.baseY)>10){ moveToward(this,this.baseX,this.baseY,spd*1.5,dt); this.hp=Math.min(this.maxHp,this.hp+this.maxHp*0.1*dt); }
+      if (dist2(this.x,this.y,this.baseX,this.baseY)>10){ moveTowardSafe(this,this.baseX,this.baseY,spd*1.5,dt); this.hp=Math.min(this.maxHp,this.hp+this.maxHp*0.1*dt); }
       this.target=null;
     }
   }
@@ -1517,65 +1574,131 @@ Hero.prototype.aiCastSkills = function(target){
    渲染
    ============================================================ */
 let mapCache = null;
+function traceSmooth(g, pts){
+  g.beginPath(); g.moveTo(pts[0].x,pts[0].y);
+  for (let i=1;i<pts.length-1;i++){
+    const mid={x:(pts[i].x+pts[i+1].x)/2,y:(pts[i].y+pts[i+1].y)/2};
+    g.quadraticCurveTo(pts[i].x,pts[i].y,mid.x,mid.y);
+  }
+  const last=pts[pts.length-1]; g.lineTo(last.x,last.y);
+}
 function buildMapCache(){
   const c = document.createElement('canvas');
   c.width = WORLD.w; c.height = WORLD.h;
   const g = c.getContext('2d');
-  // 背景
-  g.fillStyle = '#2d4a2b'; g.fillRect(0,0,WORLD.w,WORLD.h);
-  // 草地纹理斑点
-  for (let i=0;i<2500;i++){
-    g.fillStyle = `rgba(${40+rand(0,30)},${90+rand(0,40)},${40+rand(0,30)},0.4)`;
-    g.beginPath(); g.arc(rand(0,WORLD.w), rand(0,WORLD.h), rand(20,60), 0, TAU); g.fill();
+  let seed=73129;
+  const rnd=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
+  const rr=(a,b)=>a+rnd()*(b-a);
+  // 深浅草地与细密地表纹理
+  const bg=g.createLinearGradient(0,0,WORLD.w,WORLD.h);
+  bg.addColorStop(0,'#294c3c'); bg.addColorStop(0.5,'#203e32'); bg.addColorStop(1,'#294638');
+  g.fillStyle=bg; g.fillRect(0,0,WORLD.w,WORLD.h);
+  for (let i=0;i<3200;i++){
+    const x=rr(0,WORLD.w), y=rr(0,WORLD.h), r=rr(5,42);
+    g.fillStyle=`rgba(${35+rr(0,30)|0},${65+rr(0,45)|0},${42+rr(0,28)|0},${rr(0.08,0.26)})`;
+    g.beginPath(); g.ellipse(x,y,r,r*rr(0.35,0.8),rr(0,TAU),0,TAU); g.fill();
   }
-  // 河道（对角线蓝色带）
-  g.save();
-  g.strokeStyle = '#3a6ea5'; g.lineWidth = 300; g.lineCap='round';
-  g.beginPath(); g.moveTo(0, WORLD.h*0.62); g.lineTo(WORLD.w*0.62, 0); g.stroke();
-  g.strokeStyle = '#4a8bc5'; g.lineWidth = 220;
-  g.beginPath(); g.moveTo(0, WORLD.h*0.62); g.lineTo(WORLD.w*0.62, 0); g.stroke();
-  g.restore();
-  // 画路（三条）
+  // 贯穿峡谷的河道：河岸、浅水、深水、水纹分层
+  g.lineCap='round'; g.lineJoin='round';
+  for (const [w,col] of [[390,'#172f2b'],[350,'#536c55'],[318,'#779078'],[290,'#28566a'],[238,'#2e738a'],[190,'#357f96']]){
+    traceSmooth(g,MAP.river); g.lineWidth=w; g.strokeStyle=col; g.stroke();
+  }
+  g.lineWidth=3; g.lineCap='round';
+  for (let t=160;t<4200;t+=105){
+    const off=Math.sin(t*0.017)*48, cx=t+off, cy=t-off;
+    g.strokeStyle=`rgba(174,225,230,${0.12+0.08*Math.sin(t)})`;
+    g.beginPath(); g.moveTo(cx-30,cy+30); g.quadraticCurveTo(cx,cy+8,cx+30,cy-30); g.stroke();
+  }
+  // 三条分路：路肩、夯土、石板与独立石缝
   function drawLane(pts){
-    g.strokeStyle = '#6b5a3a'; g.lineWidth = 90; g.lineCap='round'; g.lineJoin='round';
-    g.beginPath(); g.moveTo(pts[0].x, pts[0].y);
-    for (let i=1;i<pts.length;i++) g.lineTo(pts[i].x, pts[i].y);
-    g.stroke();
-    g.strokeStyle = '#8a7548'; g.lineWidth = 60;
-    g.beginPath(); g.moveTo(pts[0].x, pts[0].y);
-    for (let i=1;i<pts.length;i++) g.lineTo(pts[i].x, pts[i].y);
-    g.stroke();
-  }
-  drawLane(MAP.lanes.top); drawLane(MAP.lanes.mid); drawLane(MAP.lanes.bot);
-  // 野区深色
-  function darkPatch(x,y,r){ g.fillStyle='rgba(20,40,20,0.5)'; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); }
-  for (const c of [...MAP.blueCamps,...MAP.redCamps]) darkPatch(c.x,c.y,130);
-  darkPatch(MAP.dragon.x,MAP.dragon.y,180); darkPatch(MAP.tyrant.x,MAP.tyrant.y,180);
-  // 泉水光环
-  const fB = MAP.blueFountain, fR = MAP.redFountain;
-  const gradB = g.createRadialGradient(fB.x,fB.y,10,fB.x,fB.y,320);
-  gradB.addColorStop(0,'rgba(100,180,255,0.7)'); gradB.addColorStop(1,'rgba(100,180,255,0)');
-  g.fillStyle=gradB; g.beginPath(); g.arc(fB.x,fB.y,320,0,TAU); g.fill();
-  const gradR = g.createRadialGradient(fR.x,fR.y,10,fR.x,fR.y,320);
-  gradR.addColorStop(0,'rgba(255,100,100,0.7)'); gradR.addColorStop(1,'rgba(255,100,100,0)');
-  g.fillStyle=gradR; g.beginPath(); g.arc(fR.x,fR.y,320,0,TAU); g.fill();
-  // 营地位置提示（小图标底）
-  for (const c of [...MAP.blueCamps,...MAP.redCamps]){
-    g.fillStyle='rgba(0,0,0,0.25)'; g.beginPath(); g.arc(c.x,c.y,55,0,TAU); g.fill();
-  }
-  // 岩石障碍（边角，不可穿越）
-  for (const r of ROCKS){
-    const grd = g.createRadialGradient(r.x-r.r*0.3, r.y-r.r*0.3, r.r*0.15, r.x, r.y, r.r);
-    grd.addColorStop(0,'#5a5541'); grd.addColorStop(0.75,'#343126'); grd.addColorStop(1,'rgba(28,32,24,0)');
-    g.fillStyle=grd; g.beginPath(); g.arc(r.x,r.y,r.r,0,TAU); g.fill();
-    for (let i=0;i<46;i++){
-      const a=Math.random()*TAU, rr=Math.random()*r.r*0.78;
-      g.fillStyle = `rgba(${78+Math.random()*30|0},${72+Math.random()*26|0},${56+Math.random()*20|0},0.55)`;
-      g.beginPath(); g.arc(r.x+Math.cos(a)*rr, r.y+Math.sin(a)*rr, 5+Math.random()*14,0,TAU); g.fill();
+    for (const [w,col] of [[224,'#24392c'],[202,'#5e6046'],[180,'#827858'],[154,'#aa9b72'],[132,'#b5a77f']]){
+      traceSmooth(g,pts); g.lineWidth=w; g.strokeStyle=col; g.stroke();
+    }
+    for (let i=1;i<pts.length;i++){
+      const a=pts[i-1], b=pts[i], dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy), ux=dx/len, uy=dy/len;
+      for (let d=42;d<len-20;d+=82){
+        const side=(Math.floor(d/82)%2?1:-1)*25;
+        const x=a.x+ux*d-uy*side, y=a.y+uy*d+ux*side;
+        g.save(); g.translate(x,y); g.rotate(Math.atan2(dy,dx));
+        g.fillStyle=`rgba(${155+rr(0,28)|0},${142+rr(0,24)|0},${105+rr(0,22)|0},0.72)`;
+        g.strokeStyle='rgba(76,70,51,0.5)'; g.lineWidth=2;
+        g.beginPath(); g.rect(-29,-20,58,40); g.fill(); g.stroke(); g.restore();
+      }
     }
   }
-  // 边界
-  g.strokeStyle='#111'; g.lineWidth=8; g.strokeRect(0,0,WORLD.w,WORLD.h);
+  drawLane(MAP.lanes.top); drawLane(MAP.lanes.mid); drawLane(MAP.lanes.bot);
+  // 基地与泉水的石台、铭文和队色水晶座
+  function drawBase(p,team){
+    const col=team==='blue'?'#55b9e9':'#ed7068';
+    g.fillStyle='rgba(10,20,22,0.45)'; g.beginPath(); g.arc(p.x,p.y,225,0,TAU); g.fill();
+    g.fillStyle='#59655d'; g.beginPath(); g.arc(p.x,p.y,184,0,TAU); g.fill();
+    g.strokeStyle='#89958a'; g.lineWidth=12; g.beginPath(); g.arc(p.x,p.y,158,0,TAU); g.stroke();
+    g.strokeStyle=col; g.lineWidth=5; g.setLineDash([22,16]); g.beginPath(); g.arc(p.x,p.y,126,0,TAU); g.stroke(); g.setLineDash([]);
+    for (let i=0;i<8;i++){
+      const a=i/8*TAU; g.strokeStyle='rgba(210,220,200,0.35)'; g.lineWidth=4;
+      g.beginPath(); g.moveTo(p.x+Math.cos(a)*140,p.y+Math.sin(a)*140); g.lineTo(p.x+Math.cos(a)*174,p.y+Math.sin(a)*174); g.stroke();
+    }
+  }
+  drawBase(MAP.blueBase,'blue'); drawBase(MAP.redBase,'red');
+  // 野怪营地下陷石坑
+  for (const c of [...MAP.blueCamps,...MAP.redCamps,MAP.dragon,MAP.tyrant]){
+    const boss=c.type==='dragon'||c.type==='tyrant', r=boss?145:92;
+    g.fillStyle='rgba(8,22,18,0.5)'; g.beginPath(); g.arc(c.x,c.y,r,0,TAU); g.fill();
+    g.strokeStyle=boss?'rgba(154,116,181,0.55)':'rgba(115,139,99,0.55)'; g.lineWidth=8;
+    g.beginPath(); g.arc(c.x,c.y,r-12,0,TAU); g.stroke();
+    for (let i=0;i<9;i++){
+      const a=i/9*TAU; g.fillStyle=i%2?'#4b5945':'#647058';
+      g.beginPath(); g.arc(c.x+Math.cos(a)*(r-4),c.y+Math.sin(a)*(r-4),boss?15:10,0,TAU); g.fill();
+    }
+  }
+  // 草丛：成片暗色底草与独立草叶（可通行）
+  for (const b of MAP.bushes){
+    g.save(); g.translate(b.x,b.y); g.rotate(b.a||0);
+    g.fillStyle='rgba(13,48,30,0.72)'; g.beginPath(); g.ellipse(0,0,b.rx,b.ry,0,0,TAU); g.fill();
+    for (let i=0;i<22;i++){
+      const x=rr(-b.rx*0.85,b.rx*0.85), y=rr(-b.ry*0.55,b.ry*0.55), h=rr(18,42);
+      g.strokeStyle=`rgba(${45+rr(0,35)|0},${105+rr(0,55)|0},${48+rr(0,25)|0},0.85)`; g.lineWidth=rr(3,6);
+      g.beginPath(); g.moveTo(x,y+8); g.quadraticCurveTo(x+rr(-8,8),y-h*0.5,x+rr(-12,12),y-h); g.stroke();
+    }
+    g.restore();
+  }
+  // 岩壁：绘制范围与碰撞胶囊一致，加入层叠山体和独立岩石
+  for (const c of MAP.cliffs){
+    g.lineCap='round'; g.lineJoin='round';
+    for (const [extra,col] of [[36,'rgba(7,18,16,0.65)'],[14,'#263a30'],[-8,'#4b5b46'],[-30,'#697458']]){
+      g.beginPath(); g.moveTo(c.pts[0].x,c.pts[0].y);
+      for (let i=1;i<c.pts.length;i++) g.lineTo(c.pts[i].x,c.pts[i].y);
+      g.lineWidth=c.r*2+extra; g.strokeStyle=col; g.stroke();
+    }
+    for (let i=1;i<c.pts.length;i++){
+      const a=c.pts[i-1], b=c.pts[i], len=dist2(a.x,a.y,b.x,b.y);
+      for (let d=20;d<len;d+=62){
+        const t=d/len, x=lerp(a.x,b.x,t)+rr(-c.r*0.35,c.r*0.35), y=lerp(a.y,b.y,t)+rr(-c.r*0.35,c.r*0.35), r=rr(18,35);
+        g.fillStyle=rr(0,1)>0.5?'#7c8467':'#59664f'; g.strokeStyle='#354336'; g.lineWidth=3;
+        g.beginPath();
+        for (let k=0;k<7;k++){ const ang=k/7*TAU, rad=r*rr(0.75,1.15); const px=x+Math.cos(ang)*rad, py=y+Math.sin(ang)*rad; k?g.lineTo(px,py):g.moveTo(px,py); }
+        g.closePath(); g.fill(); g.stroke();
+      }
+    }
+  }
+  for (const r of MAP.rocks){
+    const grd=g.createRadialGradient(r.x-r.r*0.25,r.y-r.r*0.3,r.r*0.1,r.x,r.y,r.r);
+    grd.addColorStop(0,'#77806a'); grd.addColorStop(0.7,'#3b4b3d'); grd.addColorStop(1,'#1b3028');
+    g.fillStyle=grd; g.beginPath(); g.arc(r.x,r.y,r.r,0,TAU); g.fill();
+    for (let i=0;i<42;i++){
+      const a=rr(0,TAU), d=rr(0,r.r*0.82); g.fillStyle=`rgba(116,126,98,${rr(0.2,0.6)})`;
+      g.beginPath(); g.arc(r.x+Math.cos(a)*d,r.y+Math.sin(a)*d,rr(8,26),0,TAU); g.fill();
+    }
+  }
+  // 泉水光辉置于地表最上层
+  for (const [f,col] of [[MAP.blueFountain,'100,190,255'],[MAP.redFountain,'255,105,100']]){
+    const gr=g.createRadialGradient(f.x,f.y,10,f.x,f.y,280);
+    gr.addColorStop(0,`rgba(${col},0.75)`); gr.addColorStop(0.45,`rgba(${col},0.22)`); gr.addColorStop(1,`rgba(${col},0)`);
+    g.fillStyle=gr; g.beginPath(); g.arc(f.x,f.y,280,0,TAU); g.fill();
+    g.strokeStyle=`rgba(${col},0.75)`; g.lineWidth=6; g.beginPath(); g.arc(f.x,f.y,72,0,TAU); g.stroke();
+  }
+  g.strokeStyle='#101d19'; g.lineWidth=26; g.strokeRect(0,0,WORLD.w,WORLD.h);
+  g.strokeStyle='rgba(119,145,119,0.45)'; g.lineWidth=4; g.strokeRect(18,18,WORLD.w-36,WORLD.h-36);
   mapCache = c;
 }
 
@@ -1795,18 +1918,30 @@ function drawPlayerOverlay(){
 
 function renderMinimap(){
   const mw = mini.width = 200, mh = mini.height = 200;
-  mctx.fillStyle='#0d1f0d'; mctx.fillRect(0,0,mw,mh);
+  mctx.fillStyle='#142d25'; mctx.fillRect(0,0,mw,mh);
   const sx = mw/WORLD.w, sy = mh/WORLD.h;
-  // 路
-  mctx.strokeStyle='#8a7548'; mctx.lineWidth=3;
+  // 河道
+  mctx.lineCap='round'; mctx.lineJoin='round';
+  traceSmooth(mctx,MAP.river.map(p=>({x:p.x*sx,y:p.y*sy})));
+  mctx.strokeStyle='#357f96'; mctx.lineWidth=12; mctx.stroke();
+  // 三条分路
+  mctx.strokeStyle='#b5a77f'; mctx.lineWidth=4;
   for (const k of ['top','mid','bot']){
-    mctx.beginPath();
-    const pts = MAP.lanes[k];
-    mctx.moveTo(pts[0].x*sx, pts[0].y*sy);
-    for (let i=1;i<pts.length;i++) mctx.lineTo(pts[i].x*sx, pts[i].y*sy);
+    traceSmooth(mctx,MAP.lanes[k].map(p=>({x:p.x*sx,y:p.y*sy}))); mctx.stroke();
+  }
+  // 岩壁与岩石（小地图同样能看出阻挡）
+  mctx.strokeStyle='#17241e'; mctx.lineWidth=5;
+  for (const c of MAP.cliffs){
+    mctx.beginPath(); mctx.moveTo(c.pts[0].x*sx,c.pts[0].y*sy);
+    for (let i=1;i<c.pts.length;i++) mctx.lineTo(c.pts[i].x*sx,c.pts[i].y*sy);
     mctx.stroke();
   }
-  // 塔
+  mctx.fillStyle='#17241e';
+  for (const r of MAP.rocks){ mctx.beginPath(); mctx.arc(r.x*sx,r.y*sy,r.r*sx,0,TAU); mctx.fill(); }
+  // 草丛
+  mctx.fillStyle='#2f6a3d';
+  for (const b of MAP.bushes){ mctx.beginPath(); mctx.arc(b.x*sx,b.y*sy,2.4,0,TAU); mctx.fill(); }
+  // 塔与水晶
   for (const t of game.towers){ if(!t.alive)continue;
     mctx.fillStyle = t.isCrystal ? '#ffd54f' : (t.team==='blue'?'#4fc3f7':'#ef5350');
     mctx.fillRect(t.x*sx-2, t.y*sy-2, 4, 4);
@@ -1817,9 +1952,8 @@ function renderMinimap(){
     if (h.isPlayer){ mctx.fillStyle='#ffd54f'; mctx.beginPath(); mctx.arc(h.x*sx,h.y*sy,4,0,TAU); mctx.fill(); }
     else { mctx.fillRect(h.x*sx-2,h.y*sy-2,4,4); }
   }
-  // 视野框
   const vx = (cam.x - W()/2)*sx, vy=(cam.y-H()/2)*sy, vw=W()*sx, vh=H()*sy;
-  mctx.strokeStyle='rgba(255,255,255,0.5)'; mctx.lineWidth=1; mctx.strokeRect(vx,vy,vw,vh);
+  mctx.strokeStyle='rgba(255,255,255,0.6)'; mctx.lineWidth=1; mctx.strokeRect(vx,vy,vw,vh);
 }
 
 /* ============================================================
@@ -1843,17 +1977,9 @@ function setMoveTargetFromEvent(e, force){
   const w = screenToWorld(e.clientX, e.clientY);
   mouse.x = e.clientX; mouse.y = e.clientY;
   mouse.worldX = w.x; mouse.worldY = w.y;
-  // 目标点若在墙内，吸附到最近的可行走点，避免点进岩石不动
-  let tx = w.x, ty = w.y;
-  if (!isWalkable(tx,ty)){
-    // 沿指向方向回退到最近可行走点
-    let ok=false;
-    for (let k=1;k<=12;k++){
-      const nx = lerp(game.player.x, tx, 1-k/13), ny = lerp(game.player.y, ty, 1-k/13);
-      if (isWalkable(nx,ny)){ tx=nx; ty=ny; ok=true; break; }
-    }
-    if (!ok){ tx = w.x; ty = w.y; }
-  }
+  // 点进岩壁时自动吸附到最近可行走位置，再由导航绕路前往
+  const safe = nearestWalkablePoint(w.x,w.y);
+  const tx = safe?safe.x:game.player.x, ty = safe?safe.y:game.player.y;
   game.player.moveTarget = { x:tx, y:ty };
   game.player.attackTarget = null;
   game.player.navPath = null; game.player.navDirty = true;
