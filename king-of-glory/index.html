@@ -25,7 +25,7 @@
 
   /* 底部技能栏 */
   #bottomBar { position: absolute; bottom: 0; left: 0; right: 0; height: 140px; background: linear-gradient(0deg, rgba(20,20,30,.96), rgba(20,20,30,.35)); display: flex; align-items: flex-end; justify-content: flex-end; gap: 14px; z-index: 10; padding-bottom: 14px; padding-right: 18px; }
-  .skill { position: relative; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #3a3a4a, #15151f); border: 3px solid #777; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .skill { position: relative; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #3a3a4a, #15151f); border: 3px solid #777; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
   .skill.ready { border-color: #ffd54f; box-shadow: 0 0 12px rgba(255,213,79,.55); }
   .skill .key { position: absolute; top: -8px; left: -6px; font-size: 16px; font-weight: bold; color: #222; background: #ffd54f; border-radius: 9px; padding: 0 8px; line-height: 20px; box-shadow: 0 2px 4px rgba(0,0,0,.5); }
   .skill .icon { font-size: 38px; }
@@ -37,7 +37,7 @@
   .skill.ult { width: 92px; height: 92px; border-color: #e040fb; }
   .skill.ult.ready { border-color: #e040fb; box-shadow: 0 0 16px rgba(224,64,251,.65); }
   /* 普攻按钮 */
-  .atkBtn { width: 104px; height: 82px; border-radius: 12px; background: linear-gradient(180deg,#ff9d4d,#e64a19); border: 3px solid #ffcc80; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; margin-left: 14px; box-shadow: 0 0 14px rgba(255,138,61,.5); user-select: none; }
+  .atkBtn { width: 104px; height: 82px; border-radius: 12px; background: linear-gradient(180deg,#ff9d4d,#e64a19); border: 3px solid #ffcc80; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; margin-left: 14px; box-shadow: 0 0 14px rgba(255,138,61,.5); user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
   .atkBtn .aicon { font-size: 30px; line-height: 1.1; }
   .atkBtn .aname { font-size: 17px; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px #000; }
   .atkBtn .akey { font-size: 11px; color: #ffe0b2; }
@@ -142,7 +142,7 @@
     <div id="kda">击杀 0 / 死亡 0 / 助攻 0</div>
   </div>
 
-  <div id="help">移动：左侧摇杆区按住拖动、WASD/方向键，或左键点空地自动寻路　·　普攻：空格 或 左键点敌人　·　技能：1 2 3 或 点击技能圈（朝鼠标方向）　·　升级技能：右键技能 或 ＋　·　回城：B　·　商店：P</div>
+  <div id="help">移动：左侧摇杆区按住拖动、WASD/方向键，或左键点空地自动寻路　·　普攻：空格 或 左键点敌人　·　技能：1 2 3（自动索敌，无敌人时朝移动方向释放）　·　升级技能：右键技能 或 ＋　·　回城：B　·　商店：P</div>
 
   <div id="killFeed"></div>
   <div id="centerTip"></div>
@@ -2039,7 +2039,9 @@ function drawPlayerOverlay(){
       if (sk.aim==='self'){
         ctx.beginPath(); ctx.arc(s.x,s.y,Math.min(360, sk.range||320),0,TAU); ctx.stroke();
       } else {
-        const ms = worldToScreen(mouse.worldX, mouse.worldY);
+        const aimX = (game.skillPreview.x != null) ? game.skillPreview.x : mouse.worldX;
+        const aimY = (game.skillPreview.y != null) ? game.skillPreview.y : mouse.worldY;
+        const ms = worldToScreen(aimX, aimY);
         if (sk.aim==='dir'){
           const ang = Math.atan2(ms.y-s.y, ms.x-s.x);
           const len = Math.min(720, Math.max(220, (sk.range||520)*0.45));
@@ -2216,24 +2218,24 @@ function setupInput(){
     const k = e.key.toLowerCase ? e.key.toLowerCase() : e.key;
     if (moveKeys.includes(k)) keys[k]=false;
   });
-  // 技能栏：左键=释放，右键=升级，悬停=说明；右上角＋=升级
+  // 技能栏：按下=释放（与摇杆同时响应），右键=升级，悬停=说明；右上角＋=升级
   for (let i=1;i<=3;i++){
     const el = document.getElementById('sk'+i);
-    el.addEventListener('click', ev=>{ ev.stopPropagation(); tryCastPlayer(i); });
+    el.addEventListener('pointerdown', ev=>{ if (ev.button!==0) return; ev.preventDefault(); ev.stopPropagation(); tryCastPlayer(i); });
     el.addEventListener('contextmenu', ev=>{ ev.preventDefault(); ev.stopPropagation(); if(game.player) game.player.upgradeSkill(i); });
     el.addEventListener('mouseenter', ev=> showSkillTip(i, ev));
     el.addEventListener('mousemove', ev=> moveSkillTip(ev));
     el.addEventListener('mouseleave', hideSkillTip);
     const plus = document.getElementById('sk'+i+'plus');
-    if (plus) plus.addEventListener('click', ev=>{ ev.stopPropagation(); if(game.player) game.player.upgradeSkill(i); });
+    if (plus) plus.addEventListener('pointerdown', ev=>{ if (ev.button!==0) return; ev.preventDefault(); ev.stopPropagation(); if(game.player) game.player.upgradeSkill(i); hideSkillTip(); });
   }
   const p0 = document.getElementById('sk0');
   p0.addEventListener('mouseenter', ev=> showSkillTip(0, ev));
   p0.addEventListener('mousemove', ev=> moveSkillTip(ev));
   p0.addEventListener('mouseleave', hideSkillTip);
-  // 普攻按钮
+  // 普攻按钮（pointerdown 即时响应，移动中指也能同时攻击）
   const atk = document.getElementById('atkBtn');
-  if (atk){ atk.addEventListener('click', ev=>{ ev.stopPropagation(); doBasicAttack(); }); }
+  if (atk){ atk.addEventListener('pointerdown', ev=>{ if (ev.button!==0) return; ev.preventDefault(); ev.stopPropagation(); doBasicAttack(); }); }
 }
 
 // 普攻：攻击范围内最近敌人，否则追击走近的敌人
@@ -2286,14 +2288,50 @@ function updateSkillLegend(){
   if (el) el.innerHTML = '技能：' + parts.join('　·　') + '　|　普攻：空格/左键点敌人　|　移动：摇杆/WASD';
 }
 
+// 自动索敌：优先当前锁定目标 → 范围内敌方英雄 → 小兵/野怪 → 防御塔；
+// 范围内没有敌人时，沿摇杆/方向键/英雄朝向朝附近释放。
+function resolvePlayerCastTarget(sk){
+  const p = game.player;
+  if (!p) return { x:0, y:0, entity:null };
+  if (sk.aim === 'self') return { x:p.x, y:p.y, entity:null };
+  const range = sk.range || 0;
+  const inRange = (e)=> e.alive && e.team!==p.team && (!(range>0) || dist(p,e) <= range*1.08);
+
+  // 玩家手动锁定的目标优先
+  if (p.attackTarget && inRange(p.attackTarget)){
+    return { x:p.attackTarget.x, y:p.attackTarget.y, entity:p.attackTarget };
+  }
+  let best = null, bestScore = Infinity;
+  for (const e of [...game.heroes, ...game.minions, ...game.monsters, ...game.towers]){
+    if (!inRange(e)) continue;
+    const pri = e.type==='hero' ? 0 : (e.type==='tower' ? 2 : 1);
+    const score = pri*1e6 + dist(p,e);
+    if (score < bestScore){ bestScore = score; best = e; }
+  }
+  if (best) return { x:best.x, y:best.y, entity:best };
+
+  // 无敌人的情况：沿移动输入方向释放
+  let dx = 0, dy = 0;
+  if (joystick.active){ dx = joystick.x; dy = joystick.y; }
+  if (Math.hypot(dx,dy) < 0.15){
+    if (keys['arrowleft']||keys['a']) dx -= 1;
+    if (keys['arrowright']||keys['d']) dx += 1;
+    if (keys['arrowup']||keys['w']) dy -= 1;
+    if (keys['arrowdown']||keys['s']) dy += 1;
+  }
+  const ang = Math.hypot(dx,dy) > 0.15 ? Math.atan2(dy, dx) : p.facing;
+  const len = range > 0 ? Math.min(range, 420) : 320;
+  return { x:p.x + Math.cos(ang)*len, y:p.y + Math.sin(ang)*len, entity:null };
+}
+
 function tryCastPlayer(idx){
   const p = game.player; if (!p || !p.alive) return;
   const sk = p.skills[idx];
   if (!sk || sk.id.endsWith('_r') && sk.cd===1){ showTip('该技能不可用'); return; }
   if (!p.canCast(idx)){ if (sk.cdLeft>0) showTip('冷却中'); else if (sk.cost>0 && p.mp<sk.cost) showTip('法力不足'); return; }
-  game.skillPreview = { idx, t:0.4 };
-  const ent = entityAt(mouse.worldX, mouse.worldY);
-  p.castSkill(idx, { x: mouse.worldX, y: mouse.worldY, entity: ent });
+  const target = resolvePlayerCastTarget(sk);
+  game.skillPreview = { idx, t:0.4, x:target.x, y:target.y };
+  p.castSkill(idx, target);
 }
 
 /* ============================================================
