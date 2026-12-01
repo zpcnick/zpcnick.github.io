@@ -880,15 +880,15 @@ class Tower extends Entity {
 /* ---------- 野怪 ---------- */
 class Monster extends Entity {
   constructor(o){
-    super(Object.assign({ type:'monster', team:'neutral', radius:26, maxHp:1500, atk:120, armor:80, mr:80, moveSpeed:175, atkRange:160, atkSpeed:0.8, atkCd:0, target:null, campX:o.x, campY:o.y, leash:600, respawn:0 }, o));
+    super(Object.assign({ type:'monster', team:'neutral', radius:26, maxHp:1500, atk:120, armor:80, mr:80, moveSpeed:175, atkRange:160, atkSpeed:0.8, atkCd:0, target:null, campX:o.x, campY:o.y, leash:420, aggroRange:320, respawn:0 }, o));
     this.hp = this.maxHp;
     this.baseX=o.x; this.baseY=o.y;
     this.buffType = o.type; // blueBuff/redBuff/dragon/tyrant/small
     this.setStats();
   }
   setStats(){
-    if (this.buffType==='dragon'){ this.maxHp=this.hp=18000; this.atk=400; this.bounty=300; this.exp=300; this.radius=44; }
-    else if (this.buffType==='tyrant'){ this.maxHp=this.hp=12000; this.atk=300; this.bounty=200; this.exp=250; this.radius=40; }
+    if (this.buffType==='dragon'){ this.maxHp=this.hp=18000; this.atk=400; this.bounty=300; this.exp=300; this.radius=44; this.leash=560; this.aggroRange=420; }
+    else if (this.buffType==='tyrant'){ this.maxHp=this.hp=12000; this.atk=300; this.bounty=200; this.exp=250; this.radius=40; this.leash=520; this.aggroRange=400; }
     else if (this.buffType==='blueBuff'){ this.maxHp=this.hp=4200; this.atk=180; this.bounty=80; this.exp=120; }
     else if (this.buffType==='redBuff'){ this.maxHp=this.hp=4200; this.atk=200; this.bounty=80; this.exp=120; }
     else { this.maxHp=this.hp=2200; this.atk=130; this.bounty=40; this.exp=60; this.radius=20; }
@@ -897,19 +897,40 @@ class Monster extends Entity {
     super.update(dt);
     if (!this.alive){ this.respawn -= dt; if (this.respawn<=0){ this.respawnMonster(); } return; }
     this.atkCd -= dt;
-    let spd = this.moveSpeed;
+    const spd = this.moveSpeed;
     if (this.stunT>0){ this.stunT-=dt; return; }
-    // 找目标
-    const enemies = [...game.heroes,...game.minions].filter(e=>e.alive && e.team!=='neutral' && dist(this,e)<=this.leash);
-    if (enemies.length){
-      let best=null,bd=1e9; for(const e of enemies){const d=dist(this,e);if(d<bd){bd=d;best=e;}}
-      this.target=best;
-      if (bd <= this.atkRange){ this.facing=angleTo(this,best); if(this.atkCd<=0){this.atkCd=1/this.atkSpeed; dealDamage(this,best,this.atk,'phys');} }
-      else { moveTowardSafe(this,best.x,best.y,spd,dt); }
+    const homeDist = dist2(this.x,this.y,this.baseX,this.baseY);
+    // 仅在营地附近索敌，且索敌半径远小于栓绳半径，避免被带离野区
+    let best = null, bd = 1e9;
+    if (homeDist <= this.leash){
+      for (const e of [...game.heroes, ...game.minions]){
+        if (!e.alive || e.team==='neutral') continue;
+        const d = dist(this,e);
+        if (d <= this.aggroRange && d < bd){ bd = d; best = e; }
+      }
+    }
+    if (best){
+      this.target = best;
+      if (bd <= this.atkRange){
+        this.facing = angleTo(this,best);
+        if (this.atkCd<=0){ this.atkCd=1/this.atkSpeed; dealDamage(this,best,this.atk,'phys'); }
+      } else {
+        // 追击时若下一步会离开营地范围，立即脱战回营
+        const step = Math.min(bd, spd*dt);
+        const nx = this.x + (best.x-this.x)/bd*step;
+        const ny = this.y + (best.y-this.y)/bd*step;
+        if (dist2(nx,ny,this.baseX,this.baseY) <= this.leash){ moveTowardSafe(this,best.x,best.y,spd,dt); }
+        else { this.target = null; this.returnToCamp(spd,dt); }
+      }
     } else {
-      // 拉回营地
-      if (dist2(this.x,this.y,this.baseX,this.baseY)>10){ moveTowardSafe(this,this.baseX,this.baseY,spd*1.5,dt); this.hp=Math.min(this.maxHp,this.hp+this.maxHp*0.1*dt); }
-      this.target=null;
+      this.target = null;
+      this.returnToCamp(spd,dt);
+    }
+  }
+  returnToCamp(spd,dt){
+    if (dist2(this.x,this.y,this.baseX,this.baseY) > 6){
+      moveTowardSafe(this,this.baseX,this.baseY,spd*1.5,dt);
+      this.hp = Math.min(this.maxHp, this.hp + this.maxHp*0.1*dt);
     }
   }
   respawnMonster(){
