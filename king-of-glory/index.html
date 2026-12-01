@@ -20,11 +20,11 @@
   #kda { font-size: 13px; color: #ccc; }
 
   /* 小地图 */
-  #minimap { position: absolute; right: 12px; bottom: 162px; width: 200px; height: 200px; background: rgba(10,20,10,.85); border: 2px solid #555; border-radius: 6px; z-index: 10; }
+  #minimap { position: absolute; top: 52px; right: 12px; width: 140px; height: 140px; background: rgba(10,20,10,.85); border: 2px solid #555; border-radius: 6px; z-index: 10; }
   #minimap canvas { position: relative; width: 100%; height: 100%; border-radius: 4px; }
 
   /* 底部技能栏 */
-  #bottomBar { position: absolute; bottom: 0; left: 0; right: 0; height: 140px; background: linear-gradient(0deg, rgba(20,20,30,.96), rgba(20,20,30,.35)); display: flex; align-items: flex-end; justify-content: center; gap: 16px; z-index: 10; padding-bottom: 14px; }
+  #bottomBar { position: absolute; bottom: 0; left: 0; right: 0; height: 140px; background: linear-gradient(0deg, rgba(20,20,30,.96), rgba(20,20,30,.35)); display: flex; align-items: flex-end; justify-content: flex-end; gap: 14px; z-index: 10; padding-bottom: 14px; padding-right: 18px; }
   .skill { position: relative; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #3a3a4a, #15151f); border: 3px solid #777; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .skill.ready { border-color: #ffd54f; box-shadow: 0 0 12px rgba(255,213,79,.55); }
   .skill .key { position: absolute; top: -8px; left: -6px; font-size: 16px; font-weight: bold; color: #222; background: #ffd54f; border-radius: 9px; padding: 0 8px; line-height: 20px; box-shadow: 0 2px 4px rgba(0,0,0,.5); }
@@ -37,7 +37,7 @@
   .skill.ult { width: 92px; height: 92px; border-color: #e040fb; }
   .skill.ult.ready { border-color: #e040fb; box-shadow: 0 0 16px rgba(224,64,251,.65); }
   /* 普攻按钮 */
-  .atkBtn { width: 104px; height: 82px; border-radius: 12px; background: linear-gradient(180deg,#ff9d4d,#e64a19); border: 3px solid #ffcc80; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; margin-right: 10px; box-shadow: 0 0 14px rgba(255,138,61,.5); user-select: none; }
+  .atkBtn { width: 104px; height: 82px; border-radius: 12px; background: linear-gradient(180deg,#ff9d4d,#e64a19); border: 3px solid #ffcc80; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; margin-left: 14px; box-shadow: 0 0 14px rgba(255,138,61,.5); user-select: none; }
   .atkBtn .aicon { font-size: 30px; line-height: 1.1; }
   .atkBtn .aname { font-size: 17px; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px #000; }
   .atkBtn .akey { font-size: 11px; color: #ffe0b2; }
@@ -68,10 +68,10 @@
   .stat b { color: #fff; }
 
   /* 金币 */
-  #goldPanel { position: absolute; bottom: 162px; right: 224px; background: rgba(15,15,25,.92); border: 1px solid #555; border-radius: 6px; padding: 6px 12px; z-index: 10; font-size: 14px; color: #ffd54f; font-weight: bold; }
+  #goldPanel { position: absolute; bottom: 150px; right: 14px; background: rgba(15,15,25,.92); border: 1px solid #555; border-radius: 6px; padding: 6px 12px; z-index: 10; font-size: 14px; color: #ffd54f; font-weight: bold; }
 
   /* 商店 */
-  #shopBtn { position: absolute; bottom: 162px; right: 224px; margin-bottom: 36px; background: linear-gradient(180deg,#ffd54f,#ffa000); color: #222; border: none; border-radius: 4px; padding: 5px 14px; font-weight: bold; cursor: pointer; z-index: 11; }
+  #shopBtn { position: absolute; bottom: 190px; right: 14px; background: linear-gradient(180deg,#ffd54f,#ffa000); color: #222; border: none; border-radius: 4px; padding: 5px 14px; font-weight: bold; cursor: pointer; z-index: 11; }
   #shopPanel { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 560px; max-height: 76vh; background: rgba(18,18,28,.97); border: 2px solid #ffd54f; border-radius: 8px; padding: 14px; z-index: 30; display: none; overflow-y: auto; }
   #shopPanel h3 { color: #ffd54f; margin-bottom: 8px; }
   .shopGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -115,6 +115,20 @@
 
   /* 操作提示 */
   #help { position: absolute; top: 52px; left: 12px; font-size: 11px; color: #888; background: rgba(0,0,0,.4); padding: 5px 8px; border-radius: 4px; z-index: 10; line-height: 1.6; pointer-events: none; }
+
+  /* 窄屏适配：缩小技能键、隐藏冗长提示，保证右下角按钮可点按 */
+  @media (max-width: 760px){
+    #help { display: none; }
+    #bottomBar { gap: 8px; padding-right: 10px; }
+    .skill { width: 62px; height: 62px; }
+    .skill .icon { font-size: 30px; }
+    .skill .key { font-size: 13px; padding: 0 6px; line-height: 18px; }
+    .skill.ult { width: 76px; height: 76px; }
+    .atkBtn { width: 88px; height: 72px; margin-left: 8px; }
+    .atkBtn .aicon { font-size: 24px; }
+    .atkBtn .aname { font-size: 15px; }
+    #minimap { width: 116px; height: 116px; }
+  }
 </style>
 </head>
 <body>
@@ -128,7 +142,7 @@
     <div id="kda">击杀 0 / 死亡 0 / 助攻 0</div>
   </div>
 
-  <div id="help">移动：左侧摇杆区按住拖动、WASD/方向键，或左键点空地自动寻路　·　普攻：空格 或 左键点敌人　·　技能：1 2 3 4 或 点击技能圈（朝鼠标方向）　·　升级技能：右键技能 或 ＋　·　回城：B　·　商店：P</div>
+  <div id="help">移动：左侧摇杆区按住拖动、WASD/方向键，或左键点空地自动寻路　·　普攻：空格 或 左键点敌人　·　技能：1 2 3 或 点击技能圈（朝鼠标方向）　·　升级技能：右键技能 或 ＋　·　回城：B　·　商店：P</div>
 
   <div id="killFeed"></div>
   <div id="centerTip"></div>
@@ -154,12 +168,11 @@
   <div id="skillTip"></div>
 
   <div id="bottomBar">
-    <div class="atkBtn" id="atkBtn"><span class="aicon">✊</span><span class="aname">普攻</span><span class="akey">空格/点击</span></div>
     <div class="skill" id="sk0"><span class="key">被动</span><span class="icon" id="sk0i"></span><span class="lv" id="sk0lv"></span></div>
     <div class="skill upgrade" id="sk1"><span class="key">1</span><span class="icon" id="sk1i"></span><div class="cdMask" style="display:none" id="sk1cd"></div><span class="lv" id="sk1lv">1</span><span class="plus" id="sk1plus">＋</span></div>
     <div class="skill upgrade" id="sk2"><span class="key">2</span><span class="icon" id="sk2i"></span><div class="cdMask" style="display:none" id="sk2cd"></div><span class="lv" id="sk2lv"></span><span class="plus" id="sk2plus">＋</span></div>
-    <div class="skill upgrade" id="sk3"><span class="key">3</span><span class="icon" id="sk3i"></span><div class="cdMask" style="display:none" id="sk3cd"></div><span class="lv" id="sk3lv"></span><span class="plus" id="sk3plus">＋</span></div>
-    <div class="skill ult" id="sk4"><span class="key">4</span><span class="icon" id="sk4i"></span><div class="cdMask" style="display:none" id="sk4cd"></div><span class="lv" id="sk4lv"></span><span class="plus" id="sk4plus">＋</span></div>
+    <div class="skill ult upgrade" id="sk3"><span class="key">3</span><span class="icon" id="sk3i"></span><div class="cdMask" style="display:none" id="sk3cd"></div><span class="lv" id="sk3lv"></span><span class="plus" id="sk3plus">＋</span></div>
+    <div class="atkBtn" id="atkBtn"><span class="aicon">✊</span><span class="aname">普攻</span><span class="akey">空格/点击</span></div>
   </div>
 
   <div id="shopPanel">
@@ -294,35 +307,35 @@ const HEROES = [
     role:'marksman',
     base:{ hp:3200, mp:400, atk:165, ap:0, armor:80, mr:50, moveSpeed:340, atkRange:520, atkSpeed:1.0 },
     growth:{ hp:180, atk:12, armor:6, mr:4 },
-    skills:['luban_passive','luban_q','luban_w','luban_e','luban_r'],
+    skills:['luban_passive','luban_q','luban_w','luban_r'],
   },
   {
     id:'daji', name:'妲己', tag:'法师', icon:'🦊', color:'#ab47bc',
     role:'mage',
     base:{ hp:3000, mp:600, atk:110, ap:180, armor:60, mr:80, moveSpeed:340, atkRange:480, atkSpeed:1.0 },
     growth:{ hp:160, atk:8, ap:22, armor:5, mr:6 },
-    skills:['daji_passive','daji_q','daji_w','daji_e','daji_r'],
+    skills:['daji_passive','daji_q','daji_w','daji_r'],
   },
   {
     id:'yase', name:'亚瑟', tag:'战士', icon:'⚔️', color:'#42a5f5',
     role:'fighter',
     base:{ hp:4000, mp:0, atk:150, ap:0, armor:120, mr:70, moveSpeed:360, atkRange:180, atkSpeed:1.0 },
     growth:{ hp:230, atk:14, armor:10, mr:6 },
-    skills:['yase_passive','yase_q','yase_w','yase_e','yase_r'],
+    skills:['yase_passive','yase_q','yase_w','yase_r'],
   },
   {
     id:'hanxin', name:'韩信', tag:'刺客', icon:'🔱', color:'#ef5350',
     role:'assassin',
     base:{ hp:3300, mp:400, atk:175, ap:0, armor:75, mr:50, moveSpeed:380, atkRange:180, atkSpeed:1.0 },
     growth:{ hp:170, atk:15, armor:6, mr:4 },
-    skills:['hanxin_passive','hanxin_q','hanxin_w','hanxin_e','hanxin_r'],
+    skills:['hanxin_passive','hanxin_q','hanxin_w','hanxin_r'],
   },
   {
     id:'lianpo', name:'廉颇', tag:'坦克', icon:'🛡️', color:'#8d6e63',
     role:'tank',
     base:{ hp:4600, mp:0, atk:130, ap:0, armor:160, mr:90, moveSpeed:340, atkRange:180, atkSpeed:0.9 },
     growth:{ hp:280, atk:10, armor:14, mr:8 },
-    skills:['lianpo_passive','lianpo_q','lianpo_w','lianpo_e','lianpo_r'],
+    skills:['lianpo_passive','lianpo_q','lianpo_w','lianpo_r'],
   },
 ];
 
@@ -929,8 +942,8 @@ class Hero extends Entity {
     this.items = []; // 装备实例
     // 技能实例（深拷贝）
     this.skills = proto.skills.map(id => Object.assign({}, SKILLS[id]));
-    // 开局即解锁全部主动技能（Q/W/E，鲁班额外R），让对局立刻可玩
-    for (let i=1;i<=4;i++){
+    // 开局即解锁全部 3 个主动技能（含大招），让对局立刻可玩
+    for (let i=1;i<=3;i++){
       const sk = this.skills[i];
       if (sk && !(sk.id.endsWith('_r') && sk.cd===1)){ sk.level = 1; sk.unlocked = true; }
     }
@@ -1032,11 +1045,12 @@ class Hero extends Entity {
 
   aiUpgrade(){
     // 优先升级大招，其次按顺序
-    const order = [4,1,2,3];
+    const order = [3,1,2];
     for (const idx of order){
       const sk = this.skills[idx];
+      if (!sk) continue;
       if (sk.id.endsWith('_r') && this.lv < 4) continue;
-      if (sk && sk.level < 3 && (this.lv >= (idx===4?4: idx*2-1))){ this.upgradeSkill(idx); return; }
+      if (sk.level < 3 && (this.lv >= (idx===3?4: idx*2-1))){ this.upgradeSkill(idx); return; }
     }
   }
 
@@ -1044,8 +1058,8 @@ class Hero extends Entity {
     const sk = this.skills[idx];
     if (!sk || this.skillPoints<=0) return false;
     if (sk.level >= 3) return false;
-    if (idx===4 && this.lv < 4) return false;
-    if (idx>1 && sk.level===0 && this.lv < idx*2-1) return false;
+    if (idx===3 && this.lv < 4) return false;
+    if (idx===2 && sk.level===0 && this.lv < 3) return false;
     sk.level++; sk.unlocked=true; this.skillPoints--;
     if (this.isPlayer) updateSkillUI();
     return true;
@@ -1633,7 +1647,7 @@ Hero.prototype.updateAI = function(dt){
 
 // AI 自动释放技能
 Hero.prototype.aiCastSkills = function(target){
-  for (let idx=4; idx>=1; idx--){
+  for (let idx=3; idx>=1; idx--){
     const sk = this.skills[idx];
     if (!sk || sk.id.endsWith('_r') && sk.cd===1) continue;
     if (this.canCast(idx)){
@@ -2194,7 +2208,6 @@ function setupInput(){
     if (k==='1') tryCastPlayer(1);
     else if (k==='2') tryCastPlayer(2);
     else if (k==='3') tryCastPlayer(3);
-    else if (k==='4') tryCastPlayer(4);
     else if (k===' '||k==='spacebar'||k==='space'){ doBasicAttack(); e.preventDefault(); }
     else if (k==='b'){ if (game.player.alive && game.player.combatTimer<=0){ game.player.recallT=6; showTip('回城中...'); } }
     else if (k==='p'){ toggleShop(); }
@@ -2204,7 +2217,7 @@ function setupInput(){
     if (moveKeys.includes(k)) keys[k]=false;
   });
   // 技能栏：左键=释放，右键=升级，悬停=说明；右上角＋=升级
-  for (let i=1;i<=4;i++){
+  for (let i=1;i<=3;i++){
     const el = document.getElementById('sk'+i);
     el.addEventListener('click', ev=>{ ev.stopPropagation(); tryCastPlayer(i); });
     el.addEventListener('contextmenu', ev=>{ ev.preventDefault(); ev.stopPropagation(); if(game.player) game.player.upgradeSkill(i); });
@@ -2258,12 +2271,12 @@ function moveSkillTip(ev){
 }
 function hideSkillTip(){ const t = document.getElementById('skillTip'); if (t) t.style.display = 'none'; }
 
-// 顶部技能图例：Q/W/E/R 对应技能名
+// 技能图例：1/2/3 对应技能名
 function updateSkillLegend(){
   const p = game.player; if (!p) return;
-  const keys = ['1','2','3','4'];
+  const keys = ['1','2','3'];
   const parts = [];
-  for (let i=1;i<=4;i++){
+  for (let i=1;i<=3;i++){
     const sk = p.skills[i];
     if (!sk) continue;
     if (sk.id.endsWith('_r') && sk.cd === 1) continue;
@@ -2420,7 +2433,7 @@ function updateUI(){
 
 function updateSkillUI(){
   const p = game.player; if (!p) return;
-  for (let i=0;i<=4;i++){
+  for (let i=0;i<=3;i++){
     const sk = p.skills[i];
     document.getElementById('sk'+i+'i').textContent = sk ? sk.icon : '';
     const lvEl = document.getElementById('sk'+i+'lv');
@@ -2444,7 +2457,7 @@ function updateSkillUI(){
       el.classList.add('ready');
     }
     // 可升级：有技能点且未满级（大招需 4 级）
-    const canUp = p.skillPoints>0 && sk.level<3 && !(i===4 && p.lv<4);
+    const canUp = p.skillPoints>0 && sk.level<3 && !(i===3 && p.lv<4);
     if (canUp){ el.classList.add('upgrade'); if(plus) plus.style.display='flex'; }
     else { el.classList.remove('upgrade'); if(plus) plus.style.display='none'; }
   }
