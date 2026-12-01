@@ -128,6 +128,31 @@
     .atkBtn .aicon { font-size: 24px; }
     .atkBtn .aname { font-size: 15px; }
     #minimap { width: 116px; height: 116px; }
+
+    /* 选英雄界面手机端适配：可滚动、双列卡片、字号缩小 */
+    #pickScreen { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+    #pickScreen h1 { font-size: 24px; margin-bottom: 6px; text-align: center; line-height: 1.3; }
+    #pickScreen .sub { font-size: 12px; margin-bottom: 14px; text-align: center; line-height: 1.5; padding: 0 6px; }
+    .heroPick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: none; }
+    .heroCard { width: auto; padding: 10px 8px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .heroCard .avatar { font-size: 32px; margin-bottom: 3px; }
+    .heroCard .hname { font-size: 14px; }
+    .heroCard .htag { font-size: 10px; margin: 2px 0; }
+    .heroCard .mdesc { font-size: 9px; line-height: 1.45; }
+  }
+  /* 超窄屏 / 横屏小高度：单列卡片，保证可点击 */
+  @media (max-width: 360px){
+    .heroPick { grid-template-columns: 1fr; }
+    #pickScreen h1 { font-size: 21px; }
+  }
+  @media (max-height: 480px) and (orientation: landscape){
+    #pickScreen { justify-content: flex-start; }
+    #pickScreen h1 { font-size: 20px; margin-bottom: 4px; }
+    #pickScreen .sub { display: none; }
+    .heroPick { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .heroCard { padding: 6px; }
+    .heroCard .avatar { font-size: 24px; }
+    .heroCard .mdesc { display: none; }
   }
 </style>
 </head>
