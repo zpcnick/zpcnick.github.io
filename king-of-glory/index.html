@@ -18,6 +18,11 @@
   .team .score { font-size: 22px; }
   #timer { font-size: 20px; flex: 1; text-align: center; color: #ffd54f; letter-spacing: 2px; }
   #kda { font-size: 13px; color: #ccc; }
+  /* 全屏 / 重新开始 */
+  #sysBtns { display: flex; align-items: center; gap: 6px; margin-left: 4px; }
+  #sysBtns button { background: rgba(255,255,255,.08); border: 1px solid #666; color: #ddd; border-radius: 4px; padding: 4px 9px; font-size: 12px; cursor: pointer; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #sysBtns button:hover { background: rgba(255,255,255,.16); color: #fff; }
+  #sysBtns button:active { transform: scale(.95); }
 
   /* 小地图 */
   #minimap { position: absolute; top: 52px; right: 12px; width: 140px; height: 140px; background: rgba(10,20,10,.85); border: 2px solid #555; border-radius: 6px; z-index: 10; }
@@ -130,6 +135,15 @@
     .atkBtn .aname { font-size: 15px; }
     #minimap { width: 116px; height: 116px; }
 
+    /* 顶部栏压缩，给全屏/重开按钮让位 */
+    #topBar { gap: 8px; padding: 0 8px; }
+    .team { font-size: 11px; gap: 4px; }
+    .team .score { font-size: 16px; }
+    #timer { font-size: 14px; letter-spacing: 1px; }
+    #kda { display: none; }
+    #sysBtns { gap: 4px; margin-left: 0; }
+    #sysBtns button { font-size: 10px; padding: 3px 5px; }
+
     /* 选英雄界面手机端适配：可滚动、双列卡片、字号缩小 */
     #pickScreen { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
     #pickScreen h1 { font-size: 24px; margin-bottom: 6px; text-align: center; line-height: 1.3; }
@@ -172,6 +186,10 @@
     <div id="timer">00:00</div>
     <div class="team red"><span class="score" id="redScore">0</span> 红 🏆</div>
     <div id="kda">击杀 0 / 死亡 0 / 助攻 0</div>
+    <div id="sysBtns">
+      <button id="fsBtn" type="button">全屏</button>
+      <button id="restartBtn" type="button">重新开始</button>
+    </div>
   </div>
 
   <div id="help">移动：左侧摇杆区按住拖动、WASD/方向键，或左键点空地自动寻路　·　普攻：空格 或 左键点敌人　·　技能：1 2 3（自动索敌，无敌人时朝移动方向释放）　·　升级技能：右键技能 或 ＋　·　回城：B　·　商店：P</div>
@@ -2637,6 +2655,35 @@ function buyItem(it){
 }
 document.getElementById('shopBtn').onclick = toggleShop;
 document.getElementById('shopClose').onclick = toggleShop;
+
+/* 全屏 / 重新开始 */
+const fsBtn = document.getElementById('fsBtn');
+function fsElement(){ return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null; }
+function toggleFullscreen(){
+  const el = document.documentElement;
+  try {
+    if (!fsElement()){
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if (!req){ showTip('当前浏览器不支持全屏'); return; }
+      const ret = req.call(el);
+      if (ret && ret.catch) ret.catch(()=>showTip('全屏失败，请检查浏览器权限'));
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+      if (exit) exit.call(document);
+    }
+  } catch(e){ showTip('当前浏览器不支持全屏'); }
+}
+function syncFsBtn(){ if (fsBtn) fsBtn.textContent = fsElement() ? '退出全屏' : '全屏'; }
+document.addEventListener('fullscreenchange', syncFsBtn);
+document.addEventListener('webkitfullscreenchange', syncFsBtn);
+document.addEventListener('msfullscreenchange', syncFsBtn);
+if (fsBtn) fsBtn.onclick = toggleFullscreen;
+document.getElementById('restartBtn').onclick = ()=>{
+  const id = game.player && game.player.proto ? game.player.proto.id : null;
+  document.getElementById('shopPanel').style.display = 'none';
+  hideSkillTip();
+  if (id) initGame(id); else location.reload();
+};
 
 /* ============================================================
    游戏初始化 / 主循环
