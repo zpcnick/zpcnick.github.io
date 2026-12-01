@@ -51,7 +51,7 @@
   #skillTip .tt-row { color: #9fe0c0; margin-top: 4px; font-size: 11px; }
 
   /* 英雄面板 */
-  #heroPanel { position: absolute; top: 88px; left: 10px; width: 176px; background: rgba(15,15,25,.9); border: 1px solid #444; border-radius: 6px; padding: 6px 8px; z-index: 10; font-size: 10px; pointer-events: none; }
+  #heroPanel { position: absolute; top: 50px; left: 10px; width: 176px; background: rgba(15,15,25,.9); border: 1px solid #444; border-radius: 6px; padding: 6px 8px; z-index: 10; font-size: 10px; pointer-events: none; }
 
   /* 虚拟摇杆 */
   #joyBase { position: absolute; left: 26px; bottom: 152px; width: 132px; height: 132px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(80,200,255,.10), rgba(10,20,30,.55)); border: 2px solid rgba(120,200,255,.45); z-index: 12; touch-action: none; pointer-events: none; opacity: .5; transition: opacity .12s; }
@@ -71,20 +71,20 @@
   #goldPanel { position: absolute; bottom: 150px; right: 14px; background: rgba(15,15,25,.92); border: 1px solid #555; border-radius: 6px; padding: 6px 12px; z-index: 10; font-size: 14px; color: #ffd54f; font-weight: bold; }
 
   /* 商店 */
-  #shopBtn { position: absolute; bottom: 190px; right: 14px; background: linear-gradient(180deg,#ffd54f,#ffa000); color: #222; border: none; border-radius: 4px; padding: 5px 14px; font-weight: bold; cursor: pointer; z-index: 11; }
-  #shopPanel { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 560px; max-height: 76vh; background: rgba(18,18,28,.97); border: 2px solid #ffd54f; border-radius: 8px; padding: 14px; z-index: 30; display: none; overflow-y: auto; }
-  #shopPanel h3 { color: #ffd54f; margin-bottom: 8px; }
-  .shopGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .shopItem { background: rgba(40,40,55,.9); border: 1px solid #555; border-radius: 5px; padding: 8px; cursor: pointer; display: flex; gap: 8px; }
+  #shopBtn { position: absolute; bottom: 190px; right: 14px; background: linear-gradient(180deg,#ffd54f,#ffa000); color: #222; border: none; border-radius: 4px; padding: 4px 10px; font-size: 12px; font-weight: bold; cursor: pointer; z-index: 11; }
+  #shopPanel { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 460px; max-height: 68vh; background: rgba(18,18,28,.97); border: 2px solid #ffd54f; border-radius: 8px; padding: 10px; z-index: 30; display: none; overflow-y: auto; }
+  #shopPanel h3 { color: #ffd54f; margin-bottom: 6px; font-size: 15px; }
+  .shopGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .shopItem { background: rgba(40,40,55,.9); border: 1px solid #555; border-radius: 5px; padding: 6px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
   .shopItem:hover { border-color: #ffd54f; background: rgba(60,60,80,.9); }
-  .shopItem .ic { font-size: 26px; }
-  .shopItem .info { flex: 1; font-size: 12px; }
-  .shopItem .info .n { font-weight: bold; color: #fff; }
-  .shopItem .info .d { color: #aaa; font-size: 11px; }
-  .shopItem .info .p { color: #ffd54f; margin-top: 2px; }
+  .shopItem .ic { font-size: 22px; }
+  .shopItem .info { flex: 1; font-size: 10px; line-height: 1.4; }
+  .shopItem .info .n { font-weight: bold; color: #fff; font-size: 11px; }
+  .shopItem .info .d { color: #aaa; font-size: 9px; }
+  .shopItem .info .p { color: #ffd54f; margin-top: 1px; font-size: 10px; }
   .shopItem.cant { opacity: .5; cursor: not-allowed; }
-  #shopClose { float: right; background: #555; color: #fff; border: none; padding: 3px 10px; border-radius: 3px; cursor: pointer; }
-  #equipList { font-size: 11px; color: #ccc; margin-top: 8px; }
+  #shopClose { float: right; background: #555; color: #fff; border: none; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 11px; }
+  #equipList { font-size: 10px; color: #ccc; margin-top: 6px; }
 
   /* 击杀提示 */
   #killFeed { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-direction: column; gap: 4px; align-items: center; pointer-events: none; }
@@ -113,8 +113,8 @@
   .heroCard .htag { font-size: 11px; color: #ffd54f; margin: 3px 0; }
   .heroCard .mdesc { font-size: 10px; color: #999; line-height: 1.5; }
 
-  /* 操作提示 */
-  #help { position: absolute; top: 52px; left: 12px; font-size: 11px; color: #888; background: rgba(0,0,0,.4); padding: 5px 8px; border-radius: 4px; z-index: 10; line-height: 1.6; pointer-events: none; }
+  /* 操作提示（移到状态栏下方，避免占用左上角） */
+  #help { position: absolute; top: 162px; left: 10px; width: 176px; font-size: 10px; color: #888; background: rgba(0,0,0,.4); padding: 4px 6px; border-radius: 4px; z-index: 10; line-height: 1.5; pointer-events: none; }
 
   /* 窄屏适配：缩小技能键、隐藏冗长提示，保证右下角按钮可点按 */
   @media (max-width: 760px){
@@ -1870,6 +1870,8 @@ function drawScreenFX(){
     ctx.fillText('你 已 阵 亡', w/2, h/2 - 12);
     ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 24px "Microsoft YaHei",sans-serif';
     ctx.fillText(Math.max(0, Math.ceil(p.deathTimer)) + ' 秒后复活', w/2, h/2 + 36);
+    ctx.fillStyle = '#ccc'; ctx.font = '14px "Microsoft YaHei",sans-serif';
+    ctx.fillText('方向键 / WASD / 摇杆 可移动视角观战', w/2, h/2 + 66);
   }
 }
 
@@ -2201,7 +2203,8 @@ function setupJoystick(){
   }
   // 左半屏任意位置按下即出摇杆（浮动摇杆，仿王者荣耀）
   cvs.addEventListener('pointerdown', e=>{
-    if (!game.running || !game.player || !game.player.alive) return;
+    // 存活时控制英雄移动，阵亡时用于移动观战视角
+    if (!game.running || !game.player) return;
     const wpx = cvs.clientWidth || W();
     if (e.button!==2 && e.clientX < wpx*0.42 && joystick.id===null){
       joystick.id = e.pointerId;
@@ -2644,6 +2647,20 @@ function loop(now){
       const k = 1 - Math.pow(0.0025, dt);
       cam.x = lerp(cam.x, game.player.x, k);
       cam.y = lerp(cam.y, game.player.y, k);
+    }
+    // 阵亡后可用 WASD/方向键/摇杆自由移动视角观战
+    if (game.player && !game.player.alive){
+      let px = 0, py = 0;
+      if (keys['arrowleft']||keys['a']) px -= 1;
+      if (keys['arrowright']||keys['d']) px += 1;
+      if (keys['arrowup']||keys['w']) py -= 1;
+      if (keys['arrowdown']||keys['s']) py += 1;
+      if (joystick.active){ px += joystick.x; py += joystick.y; }
+      if (px || py){
+        const mag = Math.hypot(px, py) || 1;
+        cam.x += px/mag * 900 * dt;
+        cam.y += py/mag * 900 * dt;
+      }
     }
     // 相机限制在地图内，避免看到黑色空白
     const halfW = W()/2, halfH = H()/2;
