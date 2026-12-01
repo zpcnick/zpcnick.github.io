@@ -128,7 +128,7 @@
     <div id="kda">击杀 0 / 死亡 0 / 助攻 0</div>
   </div>
 
-  <div id="help">移动：左侧摇杆区按住拖动 或 WASD/方向键　·　普攻：空格 或 左键点敌人　·　技能：1 2 3 4 或 点击技能圈（朝鼠标方向）　·　升级技能：右键技能 或 ＋　·　回城：B　·　商店：P</div>
+  <div id="help">移动：左侧摇杆区按住拖动、WASD/方向键，或左键点空地自动寻路　·　普攻：空格 或 左键点敌人　·　技能：1 2 3 4 或 点击技能圈（朝鼠标方向）　·　升级技能：右键技能 或 ＋　·　回城：B　·　商店：P</div>
 
   <div id="killFeed"></div>
   <div id="centerTip"></div>
@@ -837,6 +837,8 @@ class Tower extends Entity {
         this.atkCd = 1/this.atkSpeed;
         game.projectiles.push(new Projectile({ x:this.x,y:this.y,targetX:best.x,targetY:best.y,homing:true,target:best,team:this.team,speed:900,damage:this.atk,dmgType:'phys',radius:10,color:'#ffeb3b',fromHero:this}));
       }
+    } else {
+      this.target = null;
     }
   }
   die(killer){
@@ -940,6 +942,8 @@ class Hero extends Entity {
     this.buffs = { blue:0, red:0, dragon:0, rage:0, shield:0 };
     this.slowT=0; this.stunT=0; this.knockupT=0; this.silenceT=0; this.slowPct=0;
     this.debuffMrStack = 0;
+    this.speedBuffT = 0;      // 临时加速剩余时间
+    this.speedBuffAmt = 0;    // 临时加速数值
     this.castTarget = null;   // 待施放目标（玩家选择目标时）
     this.pendingSkill = -1;
     this.recallT = 0; // 回城引导
@@ -990,6 +994,7 @@ class Hero extends Entity {
     // 博学者之怒 法强+35%
     if (this.items.some(i=>i.id==='ap2')) s.ap = Math.floor(s.ap * 1.35);
     s.moveSpeed += msBonus;
+    if (this.speedBuffT > 0) s.moveSpeed += this.speedBuffAmt;
     s.cd = Math.min(40, s.cd);
     s.atkSpeed = Math.min(300, s.atkSpeed);
     s.armorPen = Math.min(100, s.armorPen);
@@ -1137,6 +1142,7 @@ class Hero extends Entity {
     if (!this.alive) return;
     this.alive=false; this.deathTimer = Math.min(60, 6 + this.lv*1.2);
     this.deaths++;
+    if (this.isPlayer) showTip('你已阵亡，'+Math.ceil(this.deathTimer)+' 秒后复活');
     if (killer && killer.isHero){
       killer.kills++;
       killer.gold += 100 + this.lv*20;
@@ -1152,6 +1158,7 @@ class Hero extends Entity {
     this.x=sp.x; this.y=sp.y; this.alive=true; this.hp=this.maxHp; this.mp=this.maxMp;
     this.invuln=3; this.buffs={blue:0,red:0,dragon:0,rage:0,shield:0};
     this.aiState='lane';
+    if (this.isPlayer) showTip('复活成功，重返战场！');
   }
 
   update(dt){
@@ -1162,6 +1169,10 @@ class Hero extends Entity {
     this.updateCooldowns(dt);
     // buff 计时
     for (const k in this.buffs){ if (this.buffs[k]>0) this.buffs[k]-=dt; }
+    if (this.speedBuffT > 0){
+      this.speedBuffT -= dt;
+      if (this.speedBuffT <= 0){ this.speedBuffT = 0; this.speedBuffAmt = 0; this.recalcStats(); }
+    }
     if (this.slowT>0) this.slowT-=dt;
     if (this.stunT>0){ this.stunT-=dt; return; }
     if (this.knockupT>0){ this.knockupT-=dt; return; }
@@ -1363,9 +1374,10 @@ SKILL_CAST['daji_r'] = function(hero, target, sk){
 /* ---- 亚瑟 ---- */
 SKILL_CAST['yase_q'] = function(hero, target, sk){
   hero.qEmpowered = true;
-  hero.buffs.speed = 3; // 加速
-  hero.moveSpeed += 80;
-  setTimeout(()=>{ hero.moveSpeed -= 80; }, 3000);
+  // 通过临时加速字段实现，避免 recalcStats 覆盖后永久丢失/叠加移速
+  hero.speedBuffT = 3;
+  hero.speedBuffAmt = 80;
+  hero.recalcStats();
   game.effects.push(new Effect({type:'circle',x:hero.x,y:hero.y,life:0.3,r:40,color:'#42a5f5'}));
 };
 SKILL_CAST['yase_w'] = function(hero, target, sk){
@@ -1767,6 +1779,10 @@ function buildMapCache(){
 
 function worldToScreen(x,y){ return { x: x - cam.x + W()/2, y: y - cam.y + H()/2 }; }
 function screenToWorld(sx,sy){ return { x: sx + cam.x - W()/2, y: sy + cam.y - H()/2 }; }
+// 视口裁剪：只绘制接近屏幕的实体，减少大量离屏绘制
+function onScreen(x,y,pad=120){
+  return Math.abs(x-cam.x) < W()/2+pad && Math.abs(y-cam.y) < H()/2+pad;
+}
 
 function render(){
   ctx.clearRect(0,0,W(),H());
@@ -1780,26 +1796,53 @@ function render(){
     const vx = cam.x - W()/2, vy = cam.y - H()/2;
     ctx.drawImage(mapCache, vx, vy, W(), H(), 0, 0, W(), H());
   }
-  // 收集所有可排序实体
+  // 收集所有可排序实体（仅视口内）
   const drawables = [];
-  for (const e of [...game.heroes, ...game.minions]) if (e.alive) drawables.push(e);
+  for (const e of [...game.heroes, ...game.minions]) if (e.alive && onScreen(e.x,e.y,90)) drawables.push(e);
   drawables.sort((a,b)=>a.y-b.y);
   // 先画塔和水晶和野怪（不参与排序，画下面）
-  for (const t of game.towers) if (t.alive) drawTower(t);
-  for (const m of game.monsters) if (m.alive) drawMonster(m);
+  for (const t of game.towers) if (t.alive && onScreen(t.x,t.y,140)) drawTower(t);
+  for (const m of game.monsters) if (m.alive && onScreen(m.x,m.y,140)) drawMonster(m);
   // 画小兵和英雄
   for (const e of drawables){
     if (e.type==='hero') drawHero(e); else drawMinion(e);
   }
   // 弹道
-  for (const p of game.projectiles) if (p.alive) drawProjectile(p);
+  for (const p of game.projectiles) if (p.alive && onScreen(p.x,p.y,140)) drawProjectile(p);
   // 效果
-  for (const f of game.effects) drawEffect(f);
+  for (const f of game.effects){
+    if (f.type==='line'){ if (onScreen(f.x,f.y,160) || onScreen(f.x2,f.y2,160)) drawEffect(f); }
+    else if (onScreen(f.x,f.y,160)) drawEffect(f);
+  }
   // 玩家技能范围 / 移动目标
   if (game.player && game.player.alive) drawPlayerOverlay();
   ctx.restore();
+  // 屏幕空间特效（低血量警示 / 阵亡提示）
+  drawScreenFX();
   // 小地图
   renderMinimap();
+}
+
+// 屏幕空间特效：低血量红色暗角、阵亡倒计时
+function drawScreenFX(){
+  if (!game.running || !game.player) return;
+  const p = game.player;
+  const w = W(), h = H();
+  if (p.alive && p.hp/p.maxHp < 0.3){
+    const intensity = 1 - (p.hp/p.maxHp)/0.3;
+    const g = ctx.createRadialGradient(w/2, h/2, Math.min(w,h)*0.32, w/2, h/2, Math.max(w,h)*0.72);
+    g.addColorStop(0, 'rgba(180,0,0,0)');
+    g.addColorStop(1, `rgba(190,10,10,${0.16 + 0.34*intensity})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+  if (!p.alive){
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, w, h);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ef5350'; ctx.font = 'bold 42px "Microsoft YaHei",sans-serif';
+    ctx.fillText('你 已 阵 亡', w/2, h/2 - 12);
+    ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 24px "Microsoft YaHei",sans-serif';
+    ctx.fillText(Math.max(0, Math.ceil(p.deathTimer)) + ' 秒后复活', w/2, h/2 + 36);
+  }
 }
 
 function drawHealthBar(e, w, yOff=-22){
@@ -1966,6 +2009,14 @@ function drawPlayerOverlay(){
     ctx.beginPath(); ctx.arc(ms.x,ms.y,10,0,TAU); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.lineTo(ms.x,ms.y); ctx.stroke();
   }
+  // 当前攻击目标高亮，便于确认锁定对象
+  if (p.attackTarget && p.attackTarget.alive){
+    const ts = worldToScreen(p.attackTarget.x, p.attackTarget.y);
+    const tr = (p.attackTarget.radius || 20) + 12;
+    ctx.strokeStyle='#ff5252'; ctx.lineWidth=2; ctx.setLineDash([6,5]);
+    ctx.beginPath(); ctx.arc(ts.x, ts.y, tr, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+  }
   // 技能范围预览（最近按键）
   if (game.skillPreview && game.skillPreview.t>0){
     const sk = p.skills[game.skillPreview.idx];
@@ -1992,31 +2043,43 @@ function drawPlayerOverlay(){
   }
 }
 
-function renderMinimap(){
-  const mw = mini.width = 200, mh = mini.height = 200;
-  mctx.fillStyle='#142d25'; mctx.fillRect(0,0,mw,mh);
-  const sx = mw/WORLD.w, sy = mh/WORLD.h;
+// 小地图静态地形只构建一次，之后每帧只叠加动态标记，避免重复绘制
+let miniStatic = null;
+function buildMiniStatic(){
+  const size = 200, sx = size/WORLD.w, sy = size/WORLD.h;
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const g = c.getContext('2d');
+  g.fillStyle='#142d25'; g.fillRect(0,0,size,size);
   // 河道
-  mctx.lineCap='round'; mctx.lineJoin='round';
-  traceSmooth(mctx,MAP.river.map(p=>({x:p.x*sx,y:p.y*sy})));
-  mctx.strokeStyle='#357f96'; mctx.lineWidth=12; mctx.stroke();
+  g.lineCap='round'; g.lineJoin='round';
+  traceSmooth(g,MAP.river.map(p=>({x:p.x*sx,y:p.y*sy})));
+  g.strokeStyle='#357f96'; g.lineWidth=12; g.stroke();
   // 三条分路
-  mctx.strokeStyle='#b5a77f'; mctx.lineWidth=4;
+  g.strokeStyle='#b5a77f'; g.lineWidth=4;
   for (const k of ['top','mid','bot']){
-    traceSmooth(mctx,MAP.lanes[k].map(p=>({x:p.x*sx,y:p.y*sy}))); mctx.stroke();
+    traceSmooth(g,MAP.lanes[k].map(p=>({x:p.x*sx,y:p.y*sy}))); g.stroke();
   }
   // 岩壁与岩石（小地图同样能看出阻挡）
-  mctx.strokeStyle='#17241e'; mctx.lineWidth=5;
-  for (const c of MAP.cliffs){
-    mctx.beginPath(); mctx.moveTo(c.pts[0].x*sx,c.pts[0].y*sy);
-    for (let i=1;i<c.pts.length;i++) mctx.lineTo(c.pts[i].x*sx,c.pts[i].y*sy);
-    mctx.stroke();
+  g.strokeStyle='#17241e'; g.lineWidth=5;
+  for (const c2 of MAP.cliffs){
+    g.beginPath(); g.moveTo(c2.pts[0].x*sx,c2.pts[0].y*sy);
+    for (let i=1;i<c2.pts.length;i++) g.lineTo(c2.pts[i].x*sx,c2.pts[i].y*sy);
+    g.stroke();
   }
-  mctx.fillStyle='#17241e';
-  for (const r of MAP.rocks){ mctx.beginPath(); mctx.arc(r.x*sx,r.y*sy,r.r*sx,0,TAU); mctx.fill(); }
+  g.fillStyle='#17241e';
+  for (const r of MAP.rocks){ g.beginPath(); g.arc(r.x*sx,r.y*sy,r.r*sx,0,TAU); g.fill(); }
   // 草丛
-  mctx.fillStyle='#2f6a3d';
-  for (const b of MAP.bushes){ mctx.beginPath(); mctx.arc(b.x*sx,b.y*sy,2.4,0,TAU); mctx.fill(); }
+  g.fillStyle='#2f6a3d';
+  for (const b of MAP.bushes){ g.beginPath(); g.arc(b.x*sx,b.y*sy,2.4,0,TAU); g.fill(); }
+  miniStatic = c;
+}
+
+function renderMinimap(){
+  const mw = 200, mh = 200;
+  const sx = mw/WORLD.w, sy = mh/WORLD.h;
+  mctx.clearRect(0,0,mw,mh);
+  if (miniStatic) mctx.drawImage(miniStatic,0,0);
+  else { mctx.fillStyle='#142d25'; mctx.fillRect(0,0,mw,mh); }
   // 塔与水晶
   for (const t of game.towers){ if(!t.alive)continue;
     mctx.fillStyle = t.isCrystal ? '#ffd54f' : (t.team==='blue'?'#4fc3f7':'#ef5350');
@@ -2108,9 +2171,17 @@ function setupInput(){
       if (e.clientX < wpx*0.42) return;
       const ent = entityAt(w.x, w.y);
       if (ent){ game.player.attackTarget = ent; game.player.moveTarget = null; game.player.navPath=null; }
+      else {
+        // 点空地：自动寻路移动
+        game.player.attackTarget = null;
+        game.player.moveTarget = { x: w.x, y: w.y };
+        game.player.navPath = null; game.player.navDirty = true;
+      }
     } else if (e.button===2){
-      // 右键：取消当前攻击目标
+      // 右键：取消当前攻击目标与移动目标
       game.player.attackTarget = null;
+      game.player.moveTarget = null;
+      game.player.navPath = null;
     }
   });
   cvs.addEventListener('contextmenu', e=>e.preventDefault());
@@ -2269,6 +2340,12 @@ function playerControl(dt){
     return;
   } else if (p.attackTarget && !p.attackTarget.alive){
     p.attackTarget = null;
+  }
+  // 3.5) 点击地面自动寻路移动（桌面端左键点空地）
+  if (p.moveTarget){
+    const d = Math.hypot(p.moveTarget.x-p.x, p.moveTarget.y-p.y);
+    if (d < 14){ p.moveTarget = null; }
+    else { navMove(p, p.moveTarget.x, p.moveTarget.y, spd, dt); return; }
   }
   // 4) 无目标时自动攻击最近敌人
   if (p.atkCd<=0){
@@ -2462,10 +2539,11 @@ function loop(now){
   const dt = Math.min(0.05, (now-last)/1000); last=now;
   if (game.running){
     game.t += dt;
-    // 相机跟随玩家
+    // 相机跟随玩家（按时间平滑，帧率变化时手感一致）
     if (game.player && game.player.alive){
-      cam.x = lerp(cam.x, game.player.x, 0.12);
-      cam.y = lerp(cam.y, game.player.y, 0.12);
+      const k = 1 - Math.pow(0.0025, dt);
+      cam.x = lerp(cam.x, game.player.x, k);
+      cam.y = lerp(cam.y, game.player.y, k);
     }
     // 相机限制在地图内，避免看到黑色空白
     const halfW = W()/2, halfH = H()/2;
@@ -2503,8 +2581,18 @@ function loop(now){
 }
 
 /* 启动 */
-function resize(){ cvs.width=W(); cvs.height=H(); }
+function resize(){
+  // 适配高分屏：按设备像素比渲染，画面更清晰
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cvs.width = Math.round(W()*dpr);
+  cvs.height = Math.round(H()*dpr);
+  cvs.style.width = W()+'px';
+  cvs.style.height = H()+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
 window.addEventListener('resize', resize); resize();
+mini.width = 200; mini.height = 200;
+buildMiniStatic();
 setupInput();
 setupPick();
 requestAnimationFrame(loop);
