@@ -43,7 +43,7 @@
   .atkBtn .akey { font-size: 11px; color: #ffe0b2; }
   .atkBtn:active { transform: scale(.94); }
   /* 技能图例 */
-  #skillLegend { position: absolute; bottom: 152px; left: 50%; transform: translateX(-50%); z-index: 11; font-size: 14px; color: #e8f0e0; background: rgba(0,0,0,.6); padding: 5px 16px; border-radius: 8px; white-space: nowrap; border: 1px solid #333; }
+  #skillLegend { position: absolute; bottom: 152px; left: 50%; transform: translateX(-50%); z-index: 11; font-size: 14px; color: #e8f0e0; background: rgba(0,0,0,.6); padding: 5px 16px; border-radius: 8px; white-space: nowrap; border: 1px solid #333; pointer-events: none; }
   #skillLegend b { color: #ffd54f; font-size: 15px; }
   /* 技能悬浮说明 */
   #skillTip { position: fixed; display: none; max-width: 260px; background: rgba(10,10,18,.98); border: 1px solid #ffd54f; border-radius: 8px; padding: 9px 12px; font-size: 12px; color: #ddd; z-index: 45; pointer-events: none; line-height: 1.6; box-shadow: 0 4px 16px rgba(0,0,0,.6); }
@@ -51,12 +51,12 @@
   #skillTip .tt-row { color: #9fe0c0; margin-top: 4px; font-size: 11px; }
 
   /* 英雄面板 */
-  #heroPanel { position: absolute; top: 92px; left: 12px; width: 230px; background: rgba(15,15,25,.9); border: 1px solid #444; border-radius: 6px; padding: 8px 10px; z-index: 10; font-size: 12px; }
+  #heroPanel { position: absolute; top: 92px; left: 12px; width: 230px; background: rgba(15,15,25,.9); border: 1px solid #444; border-radius: 6px; padding: 8px 10px; z-index: 10; font-size: 12px; pointer-events: none; }
 
   /* 虚拟摇杆 */
-  #joyBase { position: absolute; left: 26px; bottom: 152px; width: 132px; height: 132px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(80,200,255,.10), rgba(10,20,30,.55)); border: 2px solid rgba(120,200,255,.45); z-index: 12; touch-action: none; cursor: pointer; }
-  #joyBase::after { content: '移动'; position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #8fc8e8; letter-spacing: 3px; }
-  #joyBase.active { border-color: #9fe4ff; box-shadow: 0 0 18px rgba(80,190,255,.5); }
+  #joyBase { position: absolute; left: 26px; bottom: 152px; width: 132px; height: 132px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(80,200,255,.10), rgba(10,20,30,.55)); border: 2px solid rgba(120,200,255,.45); z-index: 12; touch-action: none; pointer-events: none; opacity: .5; transition: opacity .12s; }
+  #joyBase::after { content: '移动区'; position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #8fc8e8; letter-spacing: 2px; white-space: nowrap; }
+  #joyBase.active { opacity: 1; border-color: #9fe4ff; box-shadow: 0 0 18px rgba(80,190,255,.5); }
   #joyKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #9fe4ff, #2f7fa8 70%, #1b5470); border: 2px solid rgba(190,235,255,.8); box-shadow: 0 0 14px rgba(80,190,255,.55); pointer-events: none; }
   #heroPanel .name { font-size: 15px; font-weight: bold; color: #ffd54f; }
   .bar { height: 8px; background: #222; border-radius: 4px; margin: 4px 0; overflow: hidden; position: relative; }
@@ -114,7 +114,7 @@
   .heroCard .mdesc { font-size: 10px; color: #999; line-height: 1.5; }
 
   /* 操作提示 */
-  #help { position: absolute; top: 52px; left: 12px; font-size: 11px; color: #888; background: rgba(0,0,0,.4); padding: 5px 8px; border-radius: 4px; z-index: 10; line-height: 1.6; }
+  #help { position: absolute; top: 52px; left: 12px; font-size: 11px; color: #888; background: rgba(0,0,0,.4); padding: 5px 8px; border-radius: 4px; z-index: 10; line-height: 1.6; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -128,7 +128,7 @@
     <div id="kda">击杀 0 / 死亡 0 / 助攻 0</div>
   </div>
 
-  <div id="help">移动：左侧摇杆 或 WASD/方向键　·　普攻：空格 或 左键点敌人　·　技能：1 2 3 4 或 点击技能圈（朝鼠标方向）　·　升级技能：右键技能 或 ＋　·　回城：B　·　商店：P</div>
+  <div id="help">移动：左侧摇杆区按住拖动 或 WASD/方向键　·　普攻：空格 或 左键点敌人　·　技能：1 2 3 4 或 点击技能圈（朝鼠标方向）　·　升级技能：右键技能 或 ＋　·　回城：B　·　商店：P</div>
 
   <div id="killFeed"></div>
   <div id="centerTip"></div>
@@ -742,12 +742,17 @@ class Effect {
 
 /* ---------- 小兵 ---------- */
 class Minion extends Entity {
-  constructor(team, lane, pathIdx=0){
+  constructor(team, lane, spawnIndex=0){
     const c = team==='blue' ? MAP.blueBase : MAP.redBase;
-    super({ team, x:c.x+rand(-30,30), y:c.y+rand(-30,30), type:'minion', radius:14 });
-    this.lane = lane;
     const key = team==='blue' ? lane : lane+'Red';
-    this.path = MAP.lanes[key];
+    const path = MAP.lanes[key];
+    // 沿兵线方向纵队出生，避免叠加成一团
+    const wp1 = path[1];
+    const ux = wp1.x-c.x, uy = wp1.y-c.y, ul = Math.hypot(ux,uy)||1;
+    const off = spawnIndex*54;
+    super({ team, x:c.x+ux/ul*off+rand(-8,8), y:c.y+uy/ul*off+rand(-8,8), type:'minion', radius:14 });
+    this.lane = lane;
+    this.path = path;
     this.pathIdx = 1; // 跳过出生点
     this.maxHp = 700; this.hp=700;
     this.atk = 60; this.armor=30; this.mr=30;
@@ -774,7 +779,9 @@ class Minion extends Entity {
       if (this.atkCd<=0){ this.atkCd = 1/this.atkSpeed; dealDamage(this, this.target, this.atk, 'phys'); }
     } else if (this.pathIdx < this.path.length){
       const wp = this.path[this.pathIdx];
-      if (moveTowardSafe(this, wp.x, wp.y, spd, dt)){ this.pathIdx++; }
+      moveTowardSafe(this, wp.x, wp.y, spd, dt);
+      // 到达判定放宽到 44px：单位碰撞会互相推开，1px 永远到不了
+      if (dist2(this.x,this.y,wp.x,wp.y) < 44) this.pathIdx++;
     } else {
       // 攻击水晶
       const crystal = game.towers.find(t=>t.type==='crystal' && t.team!==this.team && t.alive);
@@ -2041,17 +2048,18 @@ function entityAt(wx,wy){
 }
 
 // 虚拟摇杆状态（-1..1）
-const joystick = { active:false, x:0, y:0, id:null };
+const joystick = { active:false, x:0, y:0, id:null, ox:0, oy:0 };
 
 function setupJoystick(){
   const base = document.getElementById('joyBase');
   const knob = document.getElementById('joyKnob');
   if (!base || !knob) return;
-  const R = 46;
+  const R = 46, HALF = 66;
+  const HOME = { left:26, bottom:152 };
+  function place(px,py){ base.style.left=(px-HALF)+'px'; base.style.top=(py-HALF)+'px'; base.style.bottom='auto'; }
+  function home(){ base.style.left=HOME.left+'px'; base.style.top='auto'; base.style.bottom=HOME.bottom+'px'; knob.style.transform='translate(0,0)'; }
   function updateFrom(e){
-    const r = base.getBoundingClientRect();
-    const cx = r.left + r.width/2, cy = r.top + r.height/2;
-    let dx = e.clientX - cx, dy = e.clientY - cy;
+    let dx = e.clientX - joystick.ox, dy = e.clientY - joystick.oy;
     const len = Math.hypot(dx,dy);
     if (len > R){ dx = dx/len*R; dy = dy/len*R; }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
@@ -2059,26 +2067,32 @@ function setupJoystick(){
     joystick.active = true;
   }
   function end(){
-    joystick.active = false; joystick.x = 0; joystick.y = 0;
-    knob.style.transform = 'translate(0,0)';
-    base.classList.remove('active');
-    if (joystick.id !== null){ try{ base.releasePointerCapture(joystick.id); }catch(_){} joystick.id = null; }
+    if (joystick.id===null) return;
+    joystick.active=false; joystick.x=0; joystick.y=0; joystick.id=null;
+    base.classList.remove('active'); home();
   }
-  base.addEventListener('pointerdown', e=>{
-    e.preventDefault(); e.stopPropagation();
-    joystick.id = e.pointerId; base.classList.add('active');
-    try{ base.setPointerCapture(e.pointerId); }catch(_){}
-    updateFrom(e);
+  // 左半屏任意位置按下即出摇杆（浮动摇杆，仿王者荣耀）
+  cvs.addEventListener('pointerdown', e=>{
+    if (!game.running || !game.player || !game.player.alive) return;
+    const wpx = cvs.clientWidth || W();
+    if (e.button!==2 && e.clientX < wpx*0.42 && joystick.id===null){
+      joystick.id = e.pointerId;
+      joystick.ox = e.clientX; joystick.oy = e.clientY;
+      place(e.clientX, e.clientY);
+      base.classList.add('active');
+      updateFrom(e);
+      e.preventDefault();
+    }
   });
-  base.addEventListener('pointermove', e=>{ if (joystick.id===e.pointerId){ e.preventDefault(); updateFrom(e); } });
-  base.addEventListener('pointerup', end);
-  base.addEventListener('pointercancel', end);
-  base.addEventListener('lostpointercapture', end);
+  window.addEventListener('pointermove', e=>{ if (joystick.id===e.pointerId){ updateFrom(e); e.preventDefault(); } });
+  window.addEventListener('pointerup', e=>{ if (joystick.id===e.pointerId) end(); });
+  window.addEventListener('pointercancel', e=>{ if (joystick.id===e.pointerId) end(); });
 }
 
 function setupInput(){
   setupJoystick();
   cvs.addEventListener('pointermove', e=>{
+    if (joystick.id===e.pointerId) return; // 摇杆拖动不影响技能瞄准方向
     mouse.x = e.clientX; mouse.y = e.clientY;
     const w = screenToWorld(e.clientX, e.clientY);
     mouse.worldX = w.x; mouse.worldY = w.y;
@@ -2089,7 +2103,9 @@ function setupInput(){
     mouse.x = e.clientX; mouse.y = e.clientY;
     mouse.worldX = w.x; mouse.worldY = w.y;
     if (e.button===0){
-      // 左键：选中敌人进行攻击（移动改为摇杆/键盘）
+      // 左键：选中敌人攻击（左侧 42% 为摇杆区，不触发攻击）
+      const wpx = cvs.clientWidth || W();
+      if (e.clientX < wpx*0.42) return;
       const ent = entityAt(w.x, w.y);
       if (ent){ game.player.attackTarget = ent; game.player.moveTarget = null; game.player.navPath=null; }
     } else if (e.button===2){
@@ -2268,9 +2284,11 @@ let minionTimer = 0;
 function spawnMinionWave(){
   for (const team of ['blue','red']){
     for (const lane of ['top','mid','bot']){
-      // 3 近战 + 1 远程
-      for (let i=0;i<3;i++){ const m=new Minion(team,lane); m.x+=rand(-20,20); m.y+=rand(-20,20); game.minions.push(m); }
-      const r = new Minion(team,lane); r.maxHp=r.hp=450; r.atk=90; r.radius=12; r.moveSpeed=210; r.atkRange=280; r.bounty=45; game.minions.push(r);
+      for (let i=0;i<4;i++){
+        const m=new Minion(team,lane,i);
+        if (i===3){ m.maxHp=m.hp=450; m.atk=90; m.radius=12; m.moveSpeed=210; m.atkRange=280; m.bounty=45; }
+        game.minions.push(m);
+      }
     }
   }
 }
