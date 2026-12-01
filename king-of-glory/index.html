@@ -235,7 +235,7 @@
   <div id="endScreen">
     <h1 id="endTitle">胜利</h1>
     <div id="endStat" style="color:#ccc;font-size:16px"></div>
-    <button onclick="location.reload()">再来一局</button>
+    <button id="againBtn">再来一局</button>
   </div>
 
   <div id="pickScreen">
@@ -2678,12 +2678,18 @@ document.addEventListener('fullscreenchange', syncFsBtn);
 document.addEventListener('webkitfullscreenchange', syncFsBtn);
 document.addEventListener('msfullscreenchange', syncFsBtn);
 if (fsBtn) fsBtn.onclick = toggleFullscreen;
-document.getElementById('restartBtn').onclick = ()=>{
+// 直接用当前英雄重开一局（结算界面与顶栏按钮共用）
+function restartGame(){
   const id = game.player && game.player.proto ? game.player.proto.id : null;
+  if (!id){ location.reload(); return; }
   document.getElementById('shopPanel').style.display = 'none';
   hideSkillTip();
-  if (id) initGame(id); else location.reload();
-};
+  initGame(id);
+}
+const restartBtn = document.getElementById('restartBtn');
+if (restartBtn) restartBtn.onclick = restartGame;
+const againBtn = document.getElementById('againBtn');
+if (againBtn) againBtn.onclick = restartGame;
 
 /* ============================================================
    游戏初始化 / 主循环
