@@ -43,8 +43,8 @@
   .atkBtn .akey { font-size: 11px; color: #ffe0b2; }
   .atkBtn:active { transform: scale(.94); }
   /* 技能图例 */
-  #skillLegend { position: absolute; bottom: 152px; left: 50%; transform: translateX(-50%); z-index: 11; font-size: 14px; color: #e8f0e0; background: rgba(0,0,0,.6); padding: 5px 16px; border-radius: 8px; white-space: nowrap; border: 1px solid #333; pointer-events: none; }
-  #skillLegend b { color: #ffd54f; font-size: 15px; }
+  #skillLegend { position: absolute; bottom: 112px; right: 18px; z-index: 11; font-size: 12px; color: #e8f0e0; background: rgba(0,0,0,.55); padding: 4px 10px; border-radius: 8px; white-space: nowrap; border: 1px solid #333; pointer-events: none; }
+  #skillLegend b { color: #ffd54f; font-size: 13px; }
   /* 技能悬浮说明 */
   #skillTip { position: fixed; display: none; max-width: 260px; background: rgba(10,10,18,.98); border: 1px solid #ffd54f; border-radius: 8px; padding: 9px 12px; font-size: 12px; color: #ddd; z-index: 45; pointer-events: none; line-height: 1.6; box-shadow: 0 4px 16px rgba(0,0,0,.6); }
   #skillTip .tt-name { color: #ffd54f; font-weight: bold; font-size: 15px; margin-bottom: 3px; }
@@ -120,6 +120,7 @@
   @media (max-width: 760px){
     #help { display: none; }
     #bottomBar { gap: 6px; padding-right: 8px; }
+    #skillLegend { bottom: 90px; right: 8px; font-size: 11px; padding: 3px 8px; }
     .skill { width: 58px; height: 58px; }
     .skill .icon { font-size: 28px; }
     .skill .key { font-size: 12px; padding: 0 5px; line-height: 17px; }
@@ -145,6 +146,7 @@
     .heroPick { grid-template-columns: 1fr; }
     #pickScreen h1 { font-size: 21px; }
     #bottomBar { gap: 4px; padding-right: 6px; }
+    #skillLegend { bottom: 80px; right: 6px; font-size: 10px; padding: 2px 6px; }
     .skill { width: 50px; height: 50px; }
     .skill .icon { font-size: 24px; }
     .skill.ult { width: 60px; height: 60px; }
@@ -2394,7 +2396,7 @@ function updateSkillLegend(){
     parts.push(`<b>${keys[i-1]}</b> ${sk.name}`);
   }
   const el = document.getElementById('skillLegend');
-  if (el) el.innerHTML = '技能：' + parts.join('　·　') + '　|　普攻：空格/左键点敌人　|　移动：摇杆/WASD';
+  if (el) el.innerHTML = parts.join('　·　');
 }
 
 // 自动索敌：优先当前锁定目标 → 范围内敌方英雄 → 小兵/野怪 → 防御塔；
