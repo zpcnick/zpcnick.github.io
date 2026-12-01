@@ -24,8 +24,8 @@
   #minimap canvas { position: relative; width: 100%; height: 100%; border-radius: 4px; }
 
   /* 底部技能栏 */
-  #bottomBar { position: absolute; bottom: 0; left: 0; right: 0; height: 140px; background: linear-gradient(0deg, rgba(20,20,30,.96), rgba(20,20,30,.35)); display: flex; align-items: flex-end; justify-content: flex-end; gap: 14px; z-index: 10; padding-bottom: 14px; padding-right: 18px; }
-  .skill { position: relative; width: 78px; height: 78px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #3a3a4a, #15151f); border: 3px solid #777; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #bottomBar { position: absolute; bottom: 0; left: 0; right: 0; height: 140px; background: none; display: flex; align-items: flex-end; justify-content: flex-end; gap: 14px; z-index: 10; padding-bottom: 14px; padding-right: 18px; pointer-events: none; }
+  .skill { position: relative; width: 78px; height: 78px; flex: 0 0 auto; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #3a3a4a, #15151f); border: 3px solid #777; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; pointer-events: auto; }
   .skill.ready { border-color: #ffd54f; box-shadow: 0 0 12px rgba(255,213,79,.55); }
   .skill .key { position: absolute; top: -8px; left: -6px; font-size: 16px; font-weight: bold; color: #222; background: #ffd54f; border-radius: 9px; padding: 0 8px; line-height: 20px; box-shadow: 0 2px 4px rgba(0,0,0,.5); }
   .skill .icon { font-size: 38px; }
@@ -37,7 +37,7 @@
   .skill.ult { width: 92px; height: 92px; border-color: #e040fb; }
   .skill.ult.ready { border-color: #e040fb; box-shadow: 0 0 16px rgba(224,64,251,.65); }
   /* 普攻按钮 */
-  .atkBtn { width: 104px; height: 82px; border-radius: 12px; background: linear-gradient(180deg,#ff9d4d,#e64a19); border: 3px solid #ffcc80; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; margin-left: 14px; box-shadow: 0 0 14px rgba(255,138,61,.5); user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .atkBtn { width: 104px; height: 82px; flex: 0 0 auto; border-radius: 12px; background: linear-gradient(180deg,#ff9d4d,#e64a19); border: 3px solid #ffcc80; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; margin-left: 14px; box-shadow: 0 0 14px rgba(255,138,61,.5); user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; pointer-events: auto; }
   .atkBtn .aicon { font-size: 30px; line-height: 1.1; }
   .atkBtn .aname { font-size: 17px; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px #000; }
   .atkBtn .akey { font-size: 11px; color: #ffe0b2; }
@@ -119,12 +119,12 @@
   /* 窄屏适配：缩小技能键、隐藏冗长提示，保证右下角按钮可点按 */
   @media (max-width: 760px){
     #help { display: none; }
-    #bottomBar { gap: 8px; padding-right: 10px; }
-    .skill { width: 62px; height: 62px; }
-    .skill .icon { font-size: 30px; }
-    .skill .key { font-size: 13px; padding: 0 6px; line-height: 18px; }
-    .skill.ult { width: 76px; height: 76px; }
-    .atkBtn { width: 88px; height: 72px; margin-left: 8px; }
+    #bottomBar { gap: 6px; padding-right: 8px; }
+    .skill { width: 58px; height: 58px; }
+    .skill .icon { font-size: 28px; }
+    .skill .key { font-size: 12px; padding: 0 5px; line-height: 17px; }
+    .skill.ult { width: 70px; height: 70px; }
+    .atkBtn { width: 82px; height: 68px; margin-left: 6px; }
     .atkBtn .aicon { font-size: 24px; }
     .atkBtn .aname { font-size: 15px; }
     #minimap { width: 116px; height: 116px; }
@@ -144,6 +144,11 @@
   @media (max-width: 360px){
     .heroPick { grid-template-columns: 1fr; }
     #pickScreen h1 { font-size: 21px; }
+    #bottomBar { gap: 4px; padding-right: 6px; }
+    .skill { width: 50px; height: 50px; }
+    .skill .icon { font-size: 24px; }
+    .skill.ult { width: 60px; height: 60px; }
+    .atkBtn { width: 72px; height: 62px; margin-left: 4px; }
   }
   @media (max-height: 480px) and (orientation: landscape){
     #pickScreen { justify-content: flex-start; }
@@ -2232,7 +2237,13 @@ function setupJoystick(){
   if (!base || !knob) return;
   const R = 46, HALF = 66;
   const HOME = { left:26, bottom:152 };
-  function place(px,py){ base.style.left=(px-HALF)+'px'; base.style.top=(py-HALF)+'px'; base.style.bottom='auto'; }
+  function place(px,py){
+    // 限制在屏幕内，避免在屏幕边缘/按键区按下时摇杆被挤变形或超出可视范围
+    const cx = clamp(px, HALF+4, W()-HALF-4);
+    const cy = clamp(py, HALF+4, H()-HALF-4);
+    joystick.ox = cx; joystick.oy = cy;
+    base.style.left=(cx-HALF)+'px'; base.style.top=(cy-HALF)+'px'; base.style.bottom='auto';
+  }
   function home(){ base.style.left=HOME.left+'px'; base.style.top='auto'; base.style.bottom=HOME.bottom+'px'; knob.style.transform='translate(0,0)'; }
   function updateFrom(e){
     let dx = e.clientX - joystick.ox, dy = e.clientY - joystick.oy;
