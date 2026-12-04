@@ -89,7 +89,14 @@
   .shopItem .info .p { color: #ffd54f; margin-top: 1px; font-size: 10px; }
   .shopItem.cant { opacity: .5; cursor: not-allowed; }
   #shopClose { float: right; background: #555; color: #fff; border: none; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 11px; }
-  #equipList { font-size: 10px; color: #ccc; margin-top: 6px; }
+  #equipList { font-size: 10px; color: #ccc; margin-top: 10px; }
+  .equipTitle { color: #ffd54f; font-size: 12px; margin-bottom: 5px; }
+  .equipGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .equipSlot { min-height: 42px; background: rgba(40,40,55,.6); border: 1px dashed #555; border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; color: #777; padding: 3px; }
+  .equipSlot.filled { border-style: solid; cursor: pointer; color: #ddd; }
+  .equipSlot.filled:hover { border-color: #ef5350; background: rgba(80,40,40,.9); }
+  .equipSlot .en { font-size: 10px; font-weight: bold; color: #fff; }
+  .equipSlot .ep { color: #ffd54f; font-size: 9px; }
 
   /* 击杀提示 */
   #killFeed { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-direction: column; gap: 4px; align-items: center; pointer-events: none; }
@@ -188,7 +195,7 @@
     <div id="kda">击杀 0 / 死亡 0 / 助攻 0</div>
     <div id="sysBtns">
       <button id="fsBtn" type="button">全屏</button>
-      <button id="restartBtn" type="button">重新开始</button>
+      <button id="homeBtn" type="button">回到首页</button>
     </div>
   </div>
 
@@ -2641,14 +2648,47 @@ function buildShop(){
     div.onclick = ()=>buyItem(it);
     grid.appendChild(div);
   }
-  document.getElementById('equipList').innerHTML = '已装备：' + (p.items.map(i=>i.icon+i.name).join('、') || '无') + `  (技能点: ${p.skillPoints})`;
+  const list = document.getElementById('equipList'); list.innerHTML='';
+  const title = document.createElement('div');
+  title.className = 'equipTitle';
+  title.textContent = `已装备 ${p.items.length}/6（点击出售，返还 60% 金币）  ·  技能点: ${p.skillPoints}`;
+  list.appendChild(title);
+  const eg = document.createElement('div'); eg.className = 'equipGrid';
+  for (let i=0;i<6;i++){
+    const slot = document.createElement('div');
+    slot.className = 'equipSlot';
+    const it = p.items[i];
+    if (!it){ slot.textContent = '空卡槽'; }
+    else {
+      const refund = sellPrice(it);
+      slot.classList.add('filled');
+      slot.innerHTML = `<div>${it.icon}</div><div class="en">${it.name}</div><div class="ep">出售 +${refund}</div>`;
+      slot.onclick = ()=>sellItem(i);
+    }
+    eg.appendChild(slot);
+  }
+  list.appendChild(eg);
+}
+function sellPrice(it){
+  const base = it.cost != null ? it.cost : (ITEMS.find(x=>x.id===it.id)?.cost||0);
+  return Math.floor(base*0.6);
+}
+function sellItem(idx){
+  const p = game.player, it = p.items[idx];
+  if (!it) return;
+  const refund = sellPrice(it);
+  p.items.splice(idx,1);
+  p.gold += refund;
+  p.recalcStats();
+  showTip(`出售 ${it.name}，返还 ${refund} 金币`);
+  buildShop();
 }
 function buyItem(it){
   const p = game.player;
   if (p.gold < it.cost){ showTip('金币不足'); return; }
-  if (p.items.length >= 6){ showTip('装备栏已满'); return; }
+  if (p.items.length >= 6){ showTip('装备栏已满，请先出售装备'); return; }
   p.gold -= it.cost;
-  p.items.push({ id:it.id, name:it.name, icon:it.icon, stats:it.stats });
+  p.items.push({ id:it.id, name:it.name, icon:it.icon, stats:it.stats, cost:it.cost });
   p.recalcStats();
   showTip('购买 '+it.name);
   buildShop();
@@ -2678,7 +2718,15 @@ document.addEventListener('fullscreenchange', syncFsBtn);
 document.addEventListener('webkitfullscreenchange', syncFsBtn);
 document.addEventListener('msfullscreenchange', syncFsBtn);
 if (fsBtn) fsBtn.onclick = toggleFullscreen;
-// 直接用当前英雄重开一局（结算界面与顶栏按钮共用）
+// 回到首页（重新选择英雄）
+function goHome(){
+  document.getElementById('shopPanel').style.display = 'none';
+  document.getElementById('endScreen').style.display = 'none';
+  hideSkillTip();
+  game.running = false;
+  document.getElementById('pickScreen').style.display = 'flex';
+}
+// 结算界面用当前英雄再开一局
 function restartGame(){
   const id = game.player && game.player.proto ? game.player.proto.id : null;
   if (!id){ location.reload(); return; }
@@ -2686,8 +2734,8 @@ function restartGame(){
   hideSkillTip();
   initGame(id);
 }
-const restartBtn = document.getElementById('restartBtn');
-if (restartBtn) restartBtn.onclick = restartGame;
+const homeBtn = document.getElementById('homeBtn');
+if (homeBtn) homeBtn.onclick = goHome;
 const againBtn = document.getElementById('againBtn');
 if (againBtn) againBtn.onclick = restartGame;
 
